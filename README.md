@@ -8,33 +8,41 @@
 ## Onde alterar
 - `index.html`: textos, campos, estrutura e seções.
 - `styles.css`: cores, tamanhos, bordas, disposição e responsividade.
-- `script.js`: atributos, ranks, pontos, gráfico, atributos extras e interações.
+- `script.js`: domínios, ranks, pontos, distribuição e interações.
+- `radar.js`: desenho do gráfico radar (SVG puro, independente do resto).
 
-## Regras implementadas
-- Ranks: E = 0, D = 10, C = 25, B = 50, A = 100, S = 150, SS = 200.
-- O rank é calculado individualmente para cada atributo.
-- O botão de conceder pontos adiciona pontos ao saldo disponível; os botões `+` dos atributos só aparecem quando houver saldo.
-- Cada clique em `+` distribui 1 ponto ao atributo selecionado; o botão só aparece quando há saldo e o atributo ainda não chegou a 200.
-- A lista de atributos extras mostra sete marcas, uma por rank; as marcas acendem conforme os pontos daquele atributo extra.
+## Atributos: gráfico radar e distribuição de pontos
+- Sete domínios em um círculo com sete eixos: CHAKRA, HIJUTSU, NINJUTSU, GENJUTSU, FUUINJUTSU, TAIJUTSU e BUKIJUTSU (definidos em `DOMAINS` no `script.js`). Uma figura poligonal branco/vermelho translúcida cresce em direção a cada domínio conforme os pontos aumentam.
+- Ranks (`RANKS`): E 0–9, D 10–24, C 25–49, B 50–119, A 120–249, SS 250–1.000. Cada domínio acumula no máximo 1.000 pontos (`MAX_POINTS`). O rank é calculado por domínio e por subcategoria.
+- Escala do gráfico por faixas: cada anel marca o início de um rank (D 10, C 25, B 50, A 120, SS 250, máx. 1.000).
+- Clique em um domínio para abrir a janela de distribuição. Domínio sem subcategorias: `+`/`−` alteram 1 ponto direto. Domínio com subcategorias: `+` divide 1 ponto igualmente entre todas (ex.: +0,25 em cada uma das quatro de TAIJUTSU), e `+` em uma subcategoria soma também ao total do domínio. `−` devolve o ponto ao saldo. Decimais são aceitos (2 casas).
+- Subcategorias: CHAKRA (Tonjutsu, Nintaijutsu, Yuugoujutsu, Tansakujutsu, Saiseijutsu, Dojutsu, Bunshinjutsu, Kaijutsu, Senjutsu, Kekkaijutsu), FUUINJUTSU (Kinkojutsu, Juinjutsu, Jujutsu, Fuuinjutsu), TAIJUTSU (Força, Agilidade, Velocidade, Resistência) e BUKIJUTSU (Kenjutsu, Bojutsu, Kugutsu, Shurikenjutsu).
+- O saldo ("Pontos disponíveis") é concedido em "Área do administrador · conceder pontos" (aceita decimais). Os botões `+` só funcionam quando há saldo de pelo menos 1 ponto.
+- No modo "Pronto" a janela abre apenas para consulta (sem botões).
+- Os antigos "Atributos extras" e os bônus automáticos (`BONUS_LINKS`) foram removidos: suas especialidades agora são subcategorias.
+
+## Migração de fichas antigas
+Ao abrir uma ficha do sistema anterior, ela é convertida automaticamente e nenhum ponto é perdido:
+- Os pontos de cada atributo antigo são divididos igualmente entre as subcategorias do domínio (HIJUTSU, NINJUTSU e GENJUTSU, que não têm subcategorias, recebem o valor inteiro).
+- Cada atributo extra vai para a subcategoria de mesmo nome (Senjutsu, Kekkaijutsu, Doujutsu→Dojutsu, Bunshinjutsu, Kenjutsu, Bojutsu, Shurikenjutsu).
+- Kinjutsu não tem equivalente no sistema novo: seus pontos voltam ao saldo disponível.
+- O rank passa a seguir a tabela nova (o rank S deixou de existir).
 
 ## Observações importantes
-- A referência descreve seis atributos nomeados, mas pede um heptágono de sete lados. Por isso, o sétimo eixo é o `CHAKRA`, definido em `ATTRIBUTES` no `script.js`.
-- A ordem coerente com os limites fornecidos foi usada: E, D, C, B, A, S, SS (10 pontos para D e 25 para C).
 - Esta é uma demonstração front-end. O painel de concessão de pontos não é uma proteção real de administrador. Em produção, a concessão deve ser validada por autenticação e autorização no backend, e os pontos devem ser salvos no banco de dados.
-- Os atributos extras também têm botão `+ Acréscimo` quando há saldo; cada clique consome 1 ponto e atualiza as sete marcas conforme os mesmos limites de rank.
 
 ## Fichas e persistência
-- Tudo é salvo automaticamente no `localStorage` do navegador (chave `ninjaRpgSheets.v1`).
+- Tudo é salvo automaticamente no `IndexedDB` do navegador (banco `ninjaRpg`). Fichas antigas do `localStorage` (chave `ninjaRpgSheets.v1`) são migradas na primeira abertura.
 - Use o seletor "Ficha" no topo para alternar entre fichas, "Nova ficha" para criar e "Excluir ficha" para remover.
 - O nome na lista vem do campo "Nome do Personagem / Apelido".
 - Os dados ficam apenas neste navegador e neste computador; limpar os dados do site apaga as fichas.
 - O retrato é reduzido para no máximo 700 px antes de ser salvo, para não estourar o limite do armazenamento.
 - O saldo de Ryo usa o campo ao lado dos botões: "Adicionar" soma e "Gastar" subtrai (nunca fica abaixo de 0).
 
-## Listas e bônus
+## Listas
 - Clã: lista fixa de opções (`<select>` em `index.html`).
 - Seleções com ícone (multi-seleção, estilo "País de origem"): Elementos do Chakra, Elementos Básicos, Natureza Avançada, Kekkei Genkai e Dojutsu. Tudo é definido em `ELEMENT_GROUPS` no `script.js`; os ícones ficam em `icones/<grupo>/`. Para incluir um item, coloque o PNG na pasta do grupo e adicione uma linha no grupo. Fichas antigas são migradas automaticamente (nomes como "Koton" viram "Kouton"; itens que não existem mais, como "Yin-Yang (Pseudo)", são descartados).
-- Bônus automáticos (`BONUS_LINKS` no `script.js`): cada ponto em Kinjutsu, Bunshinjutsu, Senjutsu, Kekkaijutsu e Doujutsu soma 1 em CHAKRA; cada ponto em Bojutsu, Shurikenjutsu e Kenjutsu soma 1 em BUKIJUTSU. O bônus é calculado na hora (não gasta pontos disponíveis) e o total de cada atributo continua limitado a 200.
+- (Os bônus automáticos entre atributos extras e domínios foram removidos junto com os atributos extras.)
 
 ## Tipo de ninja e habilidades únicas
 - Tipo de Ninja: lista `NINJA_TYPES` no `script.js`. Ao escolher um tipo, o título e a descrição aparecem em um campo logo abaixo. Para preencher as descrições, troque o texto `"A definir"` de cada tipo.
@@ -66,4 +74,13 @@
 - Novo campo "Hidens", logo abaixo de Habilidades Únicas, com o mesmo funcionamento (título, subtítulo, descrição e imagem). Salvo em `hidens` em cada ficha; ambos compartilham o código `setupShowcase` no `script.js`.
 - Novo campo "Kuchiyose" abaixo de Hidens (mesmo funcionamento; salvo em `kuchiyose`).
 - As caixas (`.skill-card`) de Habilidades Únicas, Hidens e Kuchiyose têm fundo preto (`background:#000` no fim do `styles.css`).
-- Todos os envios de imagem (retrato, habilidades, Hidens e Kuchiyose) aceitam GIF. GIFs são salvos sem alteração para manter a animação, com limite de 2,5 MB (`GIF_MAX_BYTES` no `script.js`) por causa do armazenamento do navegador. Outros formatos continuam sendo reduzidos e salvos como JPEG.
+- Todos os envios de imagem (retrato, habilidades, Hidens e Kuchiyose) aceitam GIF. GIFs são salvos sem alteração para manter a animação, com limite de 20 MB (`GIF_MAX_BYTES` no `script.js`). Outros formatos continuam sendo reduzidos e salvos como JPEG.
+
+## Painel de combate (aparece ao clicar em "Pronto")
+- Arquivos novos: `combate.css` (visual e reordenação do modo Pronto) e `combate.js` (lógica). No `index.html` ficam o bloco `#combatHud` e as duas tags de inclusão; no `script.js` há só dois ganchos (`combat: null` em `newSheet` e a chamada a `CombatHud` no fim de `applyMode`).
+- Em modo "Pronto" a ficha mostra: subtítulo cinza `NOME - GRADUAÇÃO - TIPO NINJA`, barras de HP e Chakra, faixa de débitos E–SS, ícones escolhidos (Elementos Básicos, Elementos do Chakra, Natureza Avançada, Kekkei Genkai, Dojutsu) e, abaixo, Lista de Jutsus, Lista de Equipamentos, Habilidades Únicas, Kuchiyose, Hidens e Atributos Ninja. Seções vazias ficam ocultas. Backstory, país, afiliação, pontos e Ryo ficam escondidos (voltam em "Editar ficha").
+- Débitos: clique esquerdo em E–SS desconta HP; clique direito (ou segurar no celular) desconta Chakra. Nunca fica negativo.
+- Seta ▼: abre a área do administrador (HP/Chakra atual e máximo, débito de HP e Chakra por rank, trocar imagem, restaurar, resetar).
+- Os dados de combate ficam em `state.combat`, salvos por ficha no mesmo `localStorage` (entram no backup exportado). A imagem do painel é o mesmo retrato da ficha.
+- Para mudar a ordem dos ícones, edite `ICON_ORDER` em `combate.js`; para mudar os valores iniciais, edite `DEF` no mesmo arquivo.
+- Layout do modo "Pronto" (`combate.css`): grade de duas colunas. Esquerda: Atributos Ninja (radar reduzido, `.chart-wrap{max-width:520px}`), Habilidades Únicas, Hidens e Kuchiyose. Direita: Lista de Jutsus e Lista de Equipamentos. Em telas até 900 px tudo vira uma coluna só.

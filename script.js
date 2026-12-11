@@ -1,33 +1,31 @@
 // Configuração central: altere nomes, limites e ranks neste arquivo.
+// Cada rank vale a partir do número indicado (E: 0–9, D: 10–24, C: 25–49, B: 50–119, A: 120–249, SS: 250–1000).
 const RANKS = [
   {name:"E", points:0},
   {name:"D", points:10},
   {name:"C", points:25},
   {name:"B", points:50},
-  {name:"A", points:100},
-  {name:"S", points:150},
-  {name:"SS", points:200}
+  {name:"A", points:120},
+  {name:"SS", points:250}
 ];
+const MAX_POINTS = 1000; // limite de pontos por categoria
 
-// O heptágono tem sete eixos. O sétimo fica como espaço livre/editável,
-// pois a lista solicitada define seis atributos ninja.
-const ATTRIBUTES = [
-  {id:"hijutsu", name:"HIJUTSU"},
-  {id:"ninjutsu", name:"NINJUTSU"},
-  {id:"genjutsu", name:"GENJUTSU"},
-  {id:"fuinjutsu", name:"FUUINJUTSU"},
-  {id:"bukijutsu", name:"BUKIJUTSU"},
-  {id:"taijutsu", name:"TAIJUTSU"},
-  {id:"chakra", name:"CHAKRA"}
+// Os sete domínios do gráfico radar, no sentido horário a partir do topo.
+// Domínio com "items" divide os pontos entre suas subcategorias; sem "items", recebe os pontos direto.
+const DOMAINS = [
+  {id:"chakra", number:"001", name:"CHAKRA", kanji:"チャクラ", description:"Domínio relacionado à natureza, moldagem e aplicação do Chakra.",
+    items:["TONJUTSU","NINTAIJUTSU","YUUGOUJUTSU","TANSAKUJUTSU","SAISEIJUTSU","DOJUTSU","BUNSHINJUTSU","KAIJUTSU","SENJUTSU","KEKKAIJUTSU"]},
+  {id:"hijutsu", number:"002", name:"HIJUTSU", kanji:"秘術", description:"Domínio das técnicas secretas e particulares de cada tradição.", items:[]},
+  {id:"ninjutsu", number:"003", name:"NINJUTSU", kanji:"忍術", description:"Domínio das técnicas de moldagem e aplicação de Chakra.", items:[]},
+  {id:"genjutsu", number:"004", name:"GENJUTSU", kanji:"幻術", description:"Domínio das técnicas de ilusão e manipulação sensorial.", items:[]},
+  {id:"fuuinjutsu", number:"005", name:"FUUINJUTSU", kanji:"封印術", description:"Domínio das técnicas de selamento e contenção.",
+    items:["KINKOJUTSU","JUINJUTSU","JUJUTSU","FUUINJUTSU"]},
+  {id:"taijutsu", number:"006", name:"TAIJUTSU", kanji:"体術", description:"Domínio das capacidades físicas e do combate corporal.",
+    items:["FORÇA","AGILIDADE","VELOCIDADE","RESISTÊNCIA"]},
+  {id:"bukijutsu", number:"007", name:"BUKIJUTSU", kanji:"武器術", description:"Domínio das técnicas de combate e manipulação de armas.",
+    items:["KENJUTSU","BOJUTSU","KUGUTSU","SHURIKENJUTSU"]}
 ];
-
-// Regras de bônus: pontos nestes atributos extras somam a mesma quantidade ao atributo ninja indicado.
-const BONUS_LINKS = {
-  chakra:    ["Kinjutsu","Bunshinjutsu","Senjutsu","Kekkaijutsu","Doujutsu"],
-  bukijutsu: ["Bojutsu","Shurikenjutsu","Kenjutsu"]
-};
-const ATTR_NAME = Object.fromEntries(ATTRIBUTES.map(a => [a.id, a.name]));
-const linkedTo = extra => Object.keys(BONUS_LINKS).find(id => BONUS_LINKS[id].includes(extra));
+const DOMAIN = Object.fromEntries(DOMAINS.map(d => [d.id, d]));
 
 // Grupos de seleção (ícones em icones/<pasta>/). Cada item: id (salvo na ficha), name, sub (opcional) e arquivo.
 // Para adicionar um item, coloque o PNG na pasta do grupo e inclua uma linha aqui.
@@ -235,79 +233,156 @@ Ninjas Especialistas podem adquirir e desenvolver técnicas únicas, totalmente 
 • Restrição de Atributo: o Ninja deverá escolher dois tipos de arte que não poderá aprender: Ninjutsu, Genjutsu, Fuuinjutsu, Hijutsu, Bukijutsu ou Taijutsu.`}
 ];
 
-const EXTRA_ATTRIBUTES = ["Senjutsu","Kekkaijutsu","Doujutsu","Kinjutsu","Kenjutsu","Bojutsu","Shurikenjutsu","Bunshinjutsu"];
+const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const fmt = n => { const v = round2(n); return v.toLocaleString("pt-BR", {minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2}); };
+const emptyDomains = () => Object.fromEntries(DOMAINS.map(d => [d.id, d.items.length ? {children: Object.fromEntries(d.items.map(n => [n, 0]))} : {points: 0}]));
 const newSheet = () => ({
   fields: [], country: -1, village: -1, portrait: "",
   available: 0, ryo: 0,
-  attributes: Object.fromEntries(ATTRIBUTES.map(a => [a.id, 0])),
-  extras: Object.fromEntries(EXTRA_ATTRIBUTES.map(a => [a, 0])),
-  jutsus: [], equipment: [], elements: [], skills: [], hidens: [], kuchiyose: [], backstory: "", locked: false
+  domains: emptyDomains(),
+  jutsus: [], equipment: [], elements: [], skills: [], hidens: [], kuchiyose: [], backstory: "", locked: false, combat: null
 });
 let state = newSheet();
 
-const bonusFor = id => (BONUS_LINKS[id] || []).reduce((sum, n) => sum + state.extras[n], 0);
-const attrTotal = id => Math.min(200, state.attributes[id] + bonusFor(id));
+const domainTotal = id => { const s = state.domains[id]; return s.children ? round2(Object.values(s.children).reduce((a, b) => a + b, 0)) : round2(s.points); };
 const $ = id => document.getElementById(id);
 const rankFor = points => [...RANKS].reverse().find(r => points >= r.points) || RANKS[0];
 
+// ---------- Atributos: gráfico radar + distribuição de pontos ----------
+// O desenho do radar fica em radar.js. Cada anel marca o início de um rank.
+const radar = ShinobiRadar.create({
+  svg: $("attributeChart"),
+  axes: DOMAINS.map(d => ({id: d.id, name: d.name, kanji: d.kanji})),
+  thresholds: [...RANKS.map(r => r.points), MAX_POINTS],
+  ringLabels: [...RANKS.slice(1).map(r => `${r.name} ${r.points}`), `MÁX ${MAX_POINTS}`]
+});
+const domainDialog = $("domainDialog");
+let selectedDomain = null;
+
 function renderPoints(){
-  $("availablePoints").textContent = state.available;
+  $("availablePoints").textContent = fmt(state.available);
   $("ryoTotal").textContent = state.ryo.toLocaleString("pt-BR");
   renderChart();
-  renderExtras();
+  if(domainDialog.open) renderDomainDialog();
   persist();
 }
 function renderChart(){
-  const svg = $("attributeChart"), cx=220, cy=190, radius=128;
-  const angle = i => (-Math.PI/2) + i*2*Math.PI/7;
-  const point = (r,i) => [cx+Math.cos(angle(i))*r, cy+Math.sin(angle(i))*r];
-  const polygon = r => Array.from({length:7},(_,i)=>point(r,i).join(",")).join(" ");
-  let markup = "";
-  // Camadas visuais correspondentes aos sete ranks: centro E até limite SS.
-  const radii = [0, 18, 38, 59, 81, 103, 128];
-  radii.slice(1).forEach((r,i)=>{
-    const fill = 244 - i*29;
-    markup += `<polygon points="${polygon(r)}" fill="rgb(${fill},${fill},${fill})" fill-opacity=".16" stroke="rgba(255,255,255,.5)" stroke-width="1"/>`;
+  radar.update(Object.fromEntries(DOMAINS.map(d => [d.id, domainTotal(d.id)])));
+  document.querySelectorAll("#attributeChart .sh-node").forEach(node => {
+    const d = DOMAIN[node.dataset.id], p = domainTotal(d.id), r = rankFor(p).name;
+    node.querySelector(".sh-rank").textContent = `RANK ${r} · ${fmt(p)}`;
+    node.setAttribute("aria-label", `${d.name}: rank ${r}, ${fmt(p)} pontos. Abrir distribuição.`);
   });
-  for(let i=0;i<7;i++){
-    const [x,y]=point(radius,i);
-    markup += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.4)" stroke-width="1"/>`;
+}
+
+// ----- Janela de distribuição de um domínio -----
+const setDomainMsg = t => { $("domainMsg").textContent = t || ""; };
+function stepperButton(sign, label, disabled, handler){
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = sign; b.disabled = disabled;
+  b.setAttribute("aria-label", label); b.addEventListener("click", handler);
+  return b;
+}
+// Remover 1 ponto de um domínio com subcategorias tira 1/n de cada uma; só é possível se todas tiverem pelo menos isso.
+const canRemoveEqual = id => { const vals = Object.values(state.domains[id].children), share = 1 / vals.length; return vals.every(v => v + 1e-9 >= share); };
+function renderDomainDialog(){
+  if(!selectedDomain) return;
+  const d = DOMAIN[selectedDomain], st = state.domains[d.id], p = domainTotal(d.id), rank = rankFor(p).name;
+  $("domainNumber").textContent = `DOMÍNIO ${d.number}`;
+  $("domainName").textContent = d.name;
+  $("domainDesc").textContent = d.description;
+  $("domainRank").textContent = rank;
+  $("domainPoints").textContent = `${fmt(p)} PONTOS`;
+  $("domainBalance").textContent = fmt(state.available);
+  $("domainMainName").textContent = d.name;
+  $("domainMainInfo").textContent = `${fmt(p)} pontos · Rank ${rank}`;
+  $("domainMinus").disabled = d.items.length ? !canRemoveEqual(d.id) : p < 1;
+  $("domainPlus").disabled = state.available < 1 || p >= MAX_POINTS;
+  $("domainSubArea").hidden = !d.items.length;
+  const list = $("domainSubs"); list.replaceChildren();
+  d.items.forEach(name => {
+    const value = st.children[name], card = document.createElement("div"); card.className = "dm-sub";
+    const info = document.createElement("div"); info.className = "dm-sub-info";
+    const title = document.createElement("strong"); title.textContent = name;
+    const detail = document.createElement("small"); detail.textContent = `${fmt(value)} pontos · Rank ${rankFor(value).name}`;
+    info.append(title, detail);
+    const ctl = document.createElement("div"); ctl.className = "sh-stepper";
+    ctl.append(stepperButton("−", `Remover ponto de ${name}`, value < 1, () => changeSub(d.id, name, -1)));
+    ctl.append(stepperButton("+", `Adicionar ponto a ${name}`, state.available < 1 || p >= MAX_POINTS || value >= MAX_POINTS, () => changeSub(d.id, name, 1)));
+    card.append(info, ctl); list.append(card);
+  });
+}
+function changeDomain(id, dir){
+  if(state.locked) return;
+  const d = DOMAIN[id], st = state.domains[id];
+  if(dir > 0){
+    if(state.available < 1) return setDomainMsg("Saldo insuficiente. Peça pontos ao mestre antes de distribuir.");
+    if(domainTotal(id) >= MAX_POINTS) return setDomainMsg(`Este domínio já atingiu o limite de ${MAX_POINTS} pontos.`);
+    if(d.items.length){ const share = 1 / d.items.length; d.items.forEach(n => st.children[n] = round2(st.children[n] + share)); }
+    else st.points = round2(st.points + 1);
+    state.available = round2(state.available - 1); setDomainMsg(`1 ponto distribuído em ${d.name}.`);
+  } else {
+    if(d.items.length){ if(!canRemoveEqual(id)) return; const share = 1 / d.items.length; d.items.forEach(n => st.children[n] = round2(st.children[n] - share)); }
+    else { if(st.points < 1) return; st.points = round2(st.points - 1); }
+    state.available = round2(state.available + 1); setDomainMsg("1 ponto devolvido ao saldo.");
   }
-  const maxRadius=128;
-  const values=ATTRIBUTES.map(a=>attrTotal(a.id));
-  const dataPoints=values.map((v,i)=>point(maxRadius*Math.min(v,200)/200,i).join(",")).join(" ");
-  markup += `<polygon points="${dataPoints}" fill="#cfd3da" fill-opacity=".36" stroke="#fff" stroke-width="1.5"/>`;
-  ATTRIBUTES.forEach((a,i)=>{
-    const [x,y]=point(164,i), [vx,vy]=point(143,i);
-    const rank=rankFor(values[i]).name;
-    const anchor = x < cx-20 ? "end" : x > cx+20 ? "start" : "middle";
-    markup += `<text class="axis-label" x="${x}" y="${y}" text-anchor="${anchor}">${a.name}</text>`;
-    markup += `<text class="axis-value" x="${vx}" y="${vy+4}" text-anchor="${anchor}">${values[i]} · ${rank}</text>`;
+  renderPoints();
+}
+function changeSub(id, name, dir){
+  if(state.locked) return;
+  const st = state.domains[id], v = st.children[name];
+  if(dir > 0){
+    if(state.available < 1) return setDomainMsg("Saldo insuficiente. Peça pontos ao mestre antes de distribuir.");
+    if(domainTotal(id) >= MAX_POINTS || v >= MAX_POINTS) return setDomainMsg(`Este domínio já atingiu o limite de ${MAX_POINTS} pontos.`);
+    st.children[name] = round2(v + 1); state.available = round2(state.available - 1); setDomainMsg(`1 ponto adicionado a ${name}.`);
+  } else {
+    if(v < 1) return;
+    st.children[name] = round2(v - 1); state.available = round2(state.available + 1); setDomainMsg(`1 ponto devolvido por ${name}.`);
+  }
+  renderPoints();
+}
+function openDomain(id){ selectedDomain = id; setDomainMsg(""); renderDomainDialog(); domainDialog.showModal(); }
+$("attributeChart").addEventListener("click", e => { const n = e.target.closest(".sh-node"); if(n) openDomain(n.dataset.id); });
+$("attributeChart").addEventListener("keydown", e => {
+  const n = e.target.closest && e.target.closest(".sh-node");
+  if(n && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openDomain(n.dataset.id); }
+});
+$("domainMinus").addEventListener("click", () => selectedDomain && changeDomain(selectedDomain, -1));
+$("domainPlus").addEventListener("click", () => selectedDomain && changeDomain(selectedDomain, 1));
+$("closeDomain").addEventListener("click", () => domainDialog.close());
+domainDialog.addEventListener("click", e => { if(e.target === domainDialog) domainDialog.close(); });
+domainDialog.addEventListener("close", () => { selectedDomain = null; });
+
+// ----- Fichas do sistema antigo (atributos 0–200 + atributos extras) -----
+// Pontos de cada atributo antigo são divididos igualmente entre as subcategorias do domínio correspondente.
+// Cada atributo extra vai para a subcategoria de mesmo nome; "Kinjutsu" não tem equivalente e volta ao saldo.
+const LEGACY_EXTRAS = {Senjutsu:["chakra","SENJUTSU"], Kekkaijutsu:["chakra","KEKKAIJUTSU"], Doujutsu:["chakra","DOJUTSU"], Bunshinjutsu:["chakra","BUNSHINJUTSU"],
+  Kenjutsu:["bukijutsu","KENJUTSU"], Bojutsu:["bukijutsu","BOJUTSU"], Shurikenjutsu:["bukijutsu","SHURIKENJUTSU"]};
+function loadDomains(saved){
+  const out = emptyDomains(), num = v => { v = Number(v); return Number.isFinite(v) && v > 0 ? round2(v) : 0; };
+  if(saved.domains){
+    DOMAINS.forEach(d => {
+      const old = saved.domains[d.id]; if(!old) return;
+      if(d.items.length) d.items.forEach(n => out[d.id].children[n] = num(old.children && old.children[n]));
+      else out[d.id].points = num(old.points);
+    });
+    return {domains: out, refund: 0};
+  }
+  const att = saved.attributes || {}, extras = saved.extras || {}; let refund = 0;
+  DOMAINS.forEach(d => {
+    const old = num(att[d.id === "fuuinjutsu" ? "fuinjutsu" : d.id] ?? (d.id === "chakra" ? att.livre : 0));
+    if(!old) return;
+    if(d.items.length) d.items.forEach(n => out[d.id].children[n] = round2(old / d.items.length));
+    else out[d.id].points = old;
   });
-  markup += `<text x="${cx}" y="${cy-7}" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">RANK</text><text x="${cx}" y="${cy+12}" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">E</text>`;
-  svg.innerHTML=markup;
-  $("attributeControls").innerHTML = ATTRIBUTES.map(a => {
-    const value=attrTotal(a.id), canAdd=state.available>0 && value<200;
-    return `<div class="attribute-control"><span>${a.name}: <b>${value}</b></span>${canAdd?`<button type="button" data-attribute="${a.id}" aria-label="Adicionar ponto em ${a.name}">+</button>`:`<span class="plus-placeholder"></span>`}</div>`;
-  }).join("");
-  $("attributeControls").querySelectorAll("button[data-attribute]").forEach(button=>button.addEventListener("click",()=>{
-    const id=button.dataset.attribute;
-    if(state.available>0 && attrTotal(id)<200){state.available--;state.attributes[id]++;renderPoints();}
-  }));
+  Object.entries(extras).forEach(([name, v]) => {
+    v = num(v); if(!v) return;
+    const map = LEGACY_EXTRAS[name];
+    if(map) out[map[0]].children[map[1]] = round2(out[map[0]].children[map[1]] + v); else refund += v;
+  });
+  return {domains: out, refund: round2(refund)};
 }
-function renderExtras(){
-  $("extrasList").innerHTML = EXTRA_ATTRIBUTES.map(name=>{
-    const points=state.extras[name], rankIndex=RANKS.findIndex(r=>r.name===rankFor(points).name);
-    return `<div class="extra-item"><div class="extra-head"><strong>${name}${linkedTo(name)?`<span class="link-tag" title="Soma o mesmo valor em ${ATTR_NAME[linkedTo(name)]}">+${ATTR_NAME[linkedTo(name)]}</span>`:""}</strong><span>${rankFor(points).name} · ${points} pts</span></div>
-      <div class="extra-actions">${state.available>0 && points<200 ? `<button type="button" data-extra="${name}">+ Acréscimo</button>` : ""}</div>
-      <div class="rank-track">${RANKS.map((r,i)=>`<span class="rank-mark ${i<=rankIndex && points>=r.points ? "active":""}" title="Rank ${r.name}: ${r.points} pontos"></span>`).join("")}</div>
-      <div class="rank-names">${RANKS.map(r=>`<span>${r.name}</span>`).join("")}</div></div>`;
-  }).join("");
-  $("extrasList").querySelectorAll("button[data-extra]").forEach(button=>button.addEventListener("click",()=>{
-    const name=button.dataset.extra;
-    if(state.available>0 && state.extras[name]<200){state.available--;state.extras[name]++;renderPoints();}
-  }));
-}
+
 // ---------- Persistência (localStorage) ----------
 const STORE = "ninjaRpgSheets.v1";
 let db = {current:null, sheets:{}};
@@ -317,6 +392,57 @@ const sheetName = sh => ((sh.fields && sh.fields[0]) || "").trim() || "Ficha sem
 const uid = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 function setStatus(text, error){ const el=$("saveStatus"); el.textContent=text; el.classList.toggle("error", !!error); }
+// ---------- IndexedDB (substitui o localStorage; sem o limite de ~5 MB) ----------
+const IDB_NAME = "ninjaRpg", IDB_STORE = "kv";
+let idb = null;
+const dirty = new Set(), removed = new Set();
+let flushTimer = null, flushChain = Promise.resolve();
+const idbOpen = () => new Promise((res, rej) => {
+  if(!window.indexedDB) return rej(new Error("IndexedDB indisponível"));
+  const r = indexedDB.open(IDB_NAME, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+  r.onblocked = () => rej(new Error("IndexedDB bloqueado"));
+});
+const idbWrite = fn => new Promise((res, rej) => {
+  const tx = idb.transaction(IDB_STORE, "readwrite");
+  fn(tx.objectStore(IDB_STORE));
+  tx.oncomplete = () => res();
+  tx.onerror = tx.onabort = () => rej(tx.error || new Error("Falha ao gravar"));
+});
+const idbLoad = () => new Promise((res, rej) => {
+  const tx = idb.transaction(IDB_STORE, "readonly"), st = tx.objectStore(IDB_STORE);
+  const keys = st.getAllKeys(), vals = st.getAll();
+  tx.oncomplete = () => {
+    const out = {current:null, sheets:{}};
+    keys.result.forEach((k, i) => {
+      if(k === "current") out.current = vals.result[i];
+      else if(String(k).startsWith("sheet:")) out.sheets[String(k).slice(6)] = vals.result[i];
+    });
+    res(out);
+  };
+  tx.onerror = tx.onabort = () => rej(tx.error || new Error("Falha ao ler"));
+});
+function flush(){
+  clearTimeout(flushTimer); flushTimer = null;
+  if(!db.current) return flushChain;
+  const ids = [...dirty].filter(id => db.sheets[id]), gone = [...removed], current = db.current;
+  dirty.clear(); removed.clear();
+  if(!idb){ setStatus("Não foi possível salvar: armazenamento bloqueado. Use Exportar para guardar um backup.", true); return flushChain; }
+  flushChain = flushChain.then(() => idbWrite(st => {
+    ids.forEach(id => st.put(db.sheets[id], "sheet:" + id));
+    gone.forEach(id => st.delete("sheet:" + id));
+    st.put(current, "current");
+  })).then(() => setStatus("Salvo neste navegador"))
+    .catch(() => { ids.forEach(id => dirty.add(id)); gone.forEach(id => removed.add(id));
+      setStatus("Não foi possível salvar: armazenamento cheio ou bloqueado", true); });
+  return flushChain;
+}
+function scheduleFlush(){ clearTimeout(flushTimer); flushTimer = setTimeout(flush, 300); }
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flush(); });
+window.addEventListener("pagehide", flush);
+
 function persist(){
   if(!db.current) return;
   state.fields = formFields().map(f => f.value);
@@ -324,8 +450,8 @@ function persist(){
   state.countryChoice = (emblems("countries").find(b => b.classList.contains("selected")) || {dataset:{}}).dataset.choice || "";
   state.villageChoice = (emblems("villages").find(b => b.classList.contains("selected")) || {dataset:{}}).dataset.choice || "";
   db.sheets[db.current] = state;
-  try{ localStorage.setItem(STORE, JSON.stringify(db)); setStatus("Salvo neste navegador"); }
-  catch(e){ setStatus("Não foi possível salvar: armazenamento cheio ou bloqueado", true); }
+  dirty.add(db.current); removed.delete(db.current);
+  scheduleFlush();
   renderSheetSelect();
 }
 function renderSheetSelect(){
@@ -351,10 +477,12 @@ function renderLists(){
 function applySheet(id){
   db.current=id;
   const base=newSheet(), saved=db.sheets[id] || {};
-  state={...base, ...saved, attributes:{...base.attributes, ...saved.attributes}, extras:{...base.extras, ...saved.extras}};
+  const loaded=loadDomains(saved);
+  state={...base, ...saved, domains:loaded.domains};
+  delete state.attributes; delete state.extras; // sistema antigo, já convertido por loadDomains
+  state.available=round2((Number(state.available)||0)+loaded.refund);
   if(!Array.isArray(state.hidens)) state.hidens=[];
   if(!Array.isArray(state.kuchiyose)) state.kuchiyose=[];
-  if(state.attributes.livre !== undefined){ state.attributes.chakra = state.attributes.livre; delete state.attributes.livre; }
   const typeIdx=formFields().indexOf($("ninjaType")), TYPE_MIGRATION={"Oinnin":"Oinin","Nukkenin":"Nukenin","Yogen no Ko":""};
   if(typeIdx>=0 && state.fields[typeIdx] in TYPE_MIGRATION) state.fields[typeIdx]=TYPE_MIGRATION[state.fields[typeIdx]];
   // Migra o Clã (lista antiga -> nova lista, ex.: "Uchiha" vira "Clã Uchiha").
@@ -401,12 +529,12 @@ function renderElements(){
     persist();
   }));
 }
-const GIF_MAX_BYTES = 2.5*1024*1024; // limite para não estourar o localStorage
+const GIF_MAX_BYTES = 20*1024*1024; // 20 MB (o IndexedDB comporta bem mais que o antigo localStorage)
 function shrinkImage(dataUrl, done, max=700){
   // GIF é mantido como está (redesenhar no canvas perderia a animação).
   if(/^data:image\/gif/i.test(dataUrl)){
     const bytes = Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 3/4);
-    if(bytes > GIF_MAX_BYTES){ alert("Este GIF é grande demais (" + (bytes/1048576).toFixed(1) + " MB). Use um GIF de até 2,5 MB."); return; }
+    if(bytes > GIF_MAX_BYTES){ alert("Este GIF é grande demais (" + (bytes/1048576).toFixed(1) + " MB). Use um GIF de até " + (GIF_MAX_BYTES/1048576) + " MB."); return; }
     done(dataUrl); return;
   }
   const img=new Image();
@@ -425,8 +553,8 @@ function addListItem(inputId, key){
   state[key].push(value); input.value=""; renderLists(); persist();
 }
 $("grantButton").addEventListener("click",()=>{
-  const amount=Math.floor(Number($("grantAmount").value));
-  if(amount>0){state.available+=amount;renderPoints();}
+  const amount=round2(Number($("grantAmount").value));
+  if(amount>0){state.available=round2(state.available+amount);renderPoints();}
 });
 $("ryoAdd").addEventListener("click",()=>{
   const amount=Math.floor(Number($("ryoAmount").value));
@@ -556,6 +684,7 @@ function applyMode(){
   $("backstory").disabled=locked;
   $("backstoryPanel").hidden = locked && !state.backstory.trim();
   $("finishButton").textContent = locked ? "Editar ficha" : "Pronto";
+  if(locked && typeof CombatHud !== "undefined"){ CombatHud.render(); CombatHud.sync(); } // painel de combate
 }
 $("finishButton").addEventListener("click",()=>{
   if(!state.locked) [...state.skills, ...state.hidens, ...state.kuchiyose].forEach(k => k.editing=false);
@@ -595,12 +724,13 @@ $("ctlDelete").addEventListener("click",()=>{
   const sh=db.sheets[panelSel];
   if(!sh || !confirm(`Excluir a ficha "${sheetName(sh)}"? Essa ação não pode ser desfeita.`)) return;
   const wasCurrent = panelSel===db.current;
+  removed.add(panelSel); dirty.delete(panelSel);
   delete db.sheets[panelSel];
   if(wasCurrent){
     const ids=Object.keys(db.sheets);
     if(!ids.length){ const id=uid(); db.sheets[id]=newSheet(); ids.push(id); }
     applySheet(ids[0]);
-  } else persist();
+  } else { persist(); flush(); }
   panelSel=db.current; renderSheetPanel();
 });
 $("ctlExport").addEventListener("click",()=>{
@@ -619,7 +749,7 @@ $("importInput").addEventListener("change",e=>{
     try{
       const entries=Object.values(JSON.parse(reader.result).sheets || {});
       if(!entries.length) throw new Error("vazio");
-      persist(); entries.forEach(sh => { db.sheets[uid()]=sh; }); persist(); renderSheetPanel();
+      persist(); entries.forEach(sh => { const nid=uid(); db.sheets[nid]=sh; dirty.add(nid); }); persist(); flush(); renderSheetPanel();
       setStatus(`${entries.length} ficha(s) importada(s)`);
     }catch(err){ alert("Arquivo inválido: use um backup exportado por esta ficha (.json)."); }
   };
@@ -627,7 +757,25 @@ $("importInput").addEventListener("change",e=>{
 });
 
 // ---------- Inicialização ----------
-try{ const raw=localStorage.getItem(STORE); if(raw) db=JSON.parse(raw); }catch(e){ db={current:null, sheets:{}}; }
-if(!db.sheets || !Object.keys(db.sheets).length){ const id=uid(); db={current:id, sheets:{[id]:newSheet()}}; }
-else if(!db.sheets[db.current]) db.current=Object.keys(db.sheets)[0];
-applySheet(db.current);
+(async () => {
+  let migrated = false;
+  try{
+    idb = await idbOpen();
+    db = await idbLoad();
+    if(!Object.keys(db.sheets).length){            // primeira vez: traz as fichas antigas do localStorage
+      try{
+        const old = JSON.parse(localStorage.getItem(STORE) || "null");
+        if(old && old.sheets && Object.keys(old.sheets).length){ db = old; Object.keys(db.sheets).forEach(id => dirty.add(id)); migrated = true; }
+      }catch(e){}
+    }
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  }catch(e){
+    idb = null;                                    // sem IndexedDB: só leitura do que existir no localStorage
+    try{ const raw = localStorage.getItem(STORE); if(raw) db = JSON.parse(raw); }catch(err){ db = {current:null, sheets:{}}; }
+    setStatus("Armazenamento bloqueado: as alterações não serão mantidas. Use Exportar.", true);
+  }
+  if(!db.sheets || !Object.keys(db.sheets).length){ const id=uid(); db={current:id, sheets:{[id]:newSheet()}}; }
+  else if(!db.sheets[db.current]) db.current=Object.keys(db.sheets)[0];
+  applySheet(db.current);
+  if(migrated) flush();
+})();

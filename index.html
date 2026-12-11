@@ -6,6 +6,7 @@
   <title>PORTAL SHINOBI</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="combate.css">
 </head>
 <body>
   <main class="sheet">
@@ -19,6 +20,43 @@
       <button type="button" id="openPanel" class="action">Painel de fichas</button>
       <span id="saveStatus" role="status"></span>
     </nav>
+
+    <!-- Painel de combate: só aparece depois de clicar em "Pronto" -->
+    <section class="hud-wrap" id="combatHud" aria-label="Painel de combate">
+      <div class="hud">
+        <div class="hud-pw"><div class="hud-ring"></div><div class="hud-ring2"></div><div class="hud-portrait" id="hudPortrait"></div>
+          <i class="hud-node hn1"></i><i class="hud-node hn2"></i><i class="hud-node hn3"></i><i class="hud-node hn4"></i></div>
+        <div class="hud-bars">
+          <div class="hud-blk line">
+            <p class="hud-sub" id="hudSub"></p>
+            <div class="hud-head"><span>HP</span><b id="hudHpTxt"></b></div>
+            <div class="hud-bar hud-hp"><div class="hud-in"><div class="hud-fill" id="hudHpFill"></div></div></div>
+          </div>
+          <div class="hud-blk">
+            <div class="hud-head"><span>CHAKRA</span><b id="hudChTxt"></b></div>
+            <div class="hud-bar hud-ch"><div class="hud-in"><div class="hud-fill" id="hudChFill"></div></div></div>
+          </div>
+          <div class="hud-blk line">
+            <div class="hud-rw"><div class="hud-bar hud-gold"><div class="hud-in"><div class="hud-fill"></div></div></div><div class="hud-ranks" id="hudRanks"></div></div>
+            <p class="hud-hint">Clique esquerdo: desconta HP · Clique direito (ou segurar no celular): desconta Chakra</p>
+          </div>
+          <div class="hud-icons" id="hudIcons"></div>
+        </div>
+      </div>
+      <button type="button" class="hud-toggle" id="hudToggle" aria-label="Abrir área do administrador" title="Área do administrador">▼</button>
+      <div class="hud-admin" id="hudAdmin">
+        <h3>Imagem do personagem</h3>
+        <input type="file" id="hudImg" accept="image/*,.gif">
+        <h3>HP</h3>
+        <div class="row"><label>Atual<input type="number" id="hfHp" min="0"></label><label>Máximo<input type="number" id="hfHpMax" min="1"></label></div>
+        <h3>Chakra</h3>
+        <div class="row"><label>Atual<input type="number" id="hfCh" min="0"></label><label>Máximo<input type="number" id="hfChMax" min="1"></label></div>
+        <h3>Débito de cada rank</h3>
+        <table><thead><tr><th>Rank</th><th>HP</th><th>Chakra</th></tr></thead><tbody id="hudCfg"></tbody></table>
+        <div class="btns"><button type="button" class="action" id="hudFull">Restaurar HP e Chakra</button><button type="button" class="action" id="hudReset">Resetar combate</button></div>
+        <div class="msg" id="hudMsg"></div>
+      </div>
+    </section>
 
     <section class="upper">
       <div class="identity">
@@ -115,26 +153,19 @@
       <div class="chart-panel panel">
         <h2>Atributos ninja</h2>
         <div class="chart-wrap">
-          <svg id="attributeChart" viewBox="0 0 440 390" role="img" aria-label="Gráfico heptagonal dos atributos"></svg>
+          <svg id="attributeChart" viewBox="0 0 700 570" role="group" aria-label="Gráfico radar dos atributos: selecione um dos sete domínios"></svg>
         </div>
-        <p class="hint">Cada atributo evolui individualmente até 200 pontos (Rank SS).</p>
-        <div id="attributeControls" class="attribute-controls"></div>
+        <p class="hint">Clique em um domínio para distribuir pontos. Cada anel marca o início de um rank (D 10 · C 25 · B 50 · A 120 · SS 250) e cada domínio vai até 1.000 pontos.</p>
         <div class="admin-tools">
           <details>
             <summary>Área do administrador · conceder pontos</summary>
             <div class="admin-row">
-              <input id="grantAmount" type="number" min="1" value="10" aria-label="Quantidade de pontos">
+              <input id="grantAmount" type="number" min="0.01" step="0.01" value="10" aria-label="Quantidade de pontos">
               <button id="grantButton" class="action">Conceder pontos</button>
             </div>
             <small>Protótipo visual: em um site publicado, a permissão de administrador deve ser validada no servidor.</small>
           </details>
         </div>
-      </div>
-
-      <div class="extra-panel panel">
-        <h2>Atributos extras</h2>
-        <p class="hint">Marque os ranks conquistados em cada especialidade.</p>
-        <div id="extrasList" class="extras-list"></div>
       </div>
 
       <div class="lists-column">
@@ -169,6 +200,29 @@
     </div>
     <input type="file" id="importInput" accept="application/json,.json" hidden>
   </dialog>
+  <dialog id="domainDialog" class="sheet-panel domain-dialog" aria-labelledby="domainName">
+    <div class="dm-inner">
+      <button type="button" class="dm-close" id="closeDomain" aria-label="Fechar">×</button>
+      <header class="dm-head">
+        <div><span id="domainNumber" class="dm-over">DOMÍNIO 001</span><h2 id="domainName">CHAKRA</h2><p id="domainDesc"></p></div>
+        <div class="dm-rank"><span>RANK</span><strong id="domainRank">E</strong><small id="domainPoints">0 PONTOS</small></div>
+      </header>
+      <div class="dm-balance">SALDO DISPONÍVEL <b id="domainBalance">0</b></div>
+      <div class="dm-title"><span>ATRIBUTO PRINCIPAL</span><span class="dm-hint">+ / − PARA DISTRIBUIR</span></div>
+      <div class="dm-row">
+        <div><strong id="domainMainName">CHAKRA</strong><small id="domainMainInfo"></small></div>
+        <div class="sh-stepper"><button type="button" id="domainMinus" aria-label="Remover ponto da categoria">−</button><button type="button" id="domainPlus" aria-label="Adicionar ponto à categoria">+</button></div>
+      </div>
+      <div id="domainSubArea">
+        <div class="dm-title dm-title-sub"><span>SUBCATEGORIAS</span><span class="dm-hint">PONTOS INDIVIDUAIS</span></div>
+        <div class="dm-subs" id="domainSubs"></div>
+      </div>
+      <p class="dm-msg" id="domainMsg" aria-live="polite"></p>
+      <p class="dm-note">Sem subcategorias, + e − alteram 1 ponto direto. Com subcategorias, + no domínio divide 1 ponto igualmente entre todas (ex.: 0,25 para cada uma de quatro). Pontos removidos voltam ao saldo.</p>
+    </div>
+  </dialog>
+  <script src="radar.js"></script>
   <script src="script.js"></script>
+  <script src="combate.js"></script>
 </body>
 </html>

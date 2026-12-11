@@ -1,0 +1,87 @@
+/* ===== Painel de combate (aparece só no modo "Pronto") ===== */
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap');
+.hud-wrap{display:none;--p:16px;font-family:"Chakra Petch","Roboto",sans-serif;margin-bottom:22px;-webkit-user-select:none;user-select:none}
+.hud-wrap button,.hud-wrap input{font-family:inherit}
+
+/* Modo "Pronto": mostra o HUD, esconde a edição e reordena a consulta */
+.viewing .sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;grid-template-rows:repeat(7,auto) 1fr repeat(2,auto)}
+.viewing .upper,.viewing .identity,.viewing .lower{display:contents}
+.viewing .identity>h2,.viewing .identity>.fields,.viewing .portrait-column,.viewing #backstoryPanel{display:none!important}
+/* faixa superior ocupa as duas colunas */
+.viewing .topbar{grid-row:1}.viewing .sheetbar{grid-row:2}.viewing .hud-wrap{display:block;grid-row:3}
+.viewing .topbar,.viewing .sheetbar,.viewing .hud-wrap,.viewing .finish-row,.viewing footer{grid-column:1/-1}
+.viewing .finish-row{grid-row:9}.viewing footer{grid-row:10}
+/* coluna esquerda: radar, habilidades únicas, hidens, kuchiyose */
+.viewing .chart-panel{grid-column:1;grid-row:4}
+.viewing .skills[aria-label="Habilidades Únicas"]{grid-column:1;grid-row:5}
+.viewing .skills[aria-label="Hidens"]{grid-column:1;grid-row:6}
+.viewing .skills[aria-label="Kuchiyose"]{grid-column:1;grid-row:7}
+.viewing .chart-wrap{max-width:520px}
+/* coluna direita: lista de jutsus e lista de equipamentos */
+.viewing .lists-column{display:grid;grid-template-rows:auto;align-content:start;gap:16px;grid-column:2;grid-row:4/9;margin-top:16px}
+.viewing .panel:has(> .item-list:empty){display:none}
+.viewing .skills,.viewing .chart-panel{margin-top:16px}
+.viewing .skills{border:1px solid var(--rule);border-radius:14px;padding:13px;background:rgba(0,0,0,.35)}
+
+.hud{display:grid;grid-template-columns:230px 48px 1fr;align-items:center;padding:8px 4px}
+.hud-pw{position:relative;width:230px;height:230px}
+.hud-ring{position:absolute;inset:0;border:1px solid rgba(255,255,255,.7);border-radius:50%}
+.hud-ring2{position:absolute;inset:16px;border:1px solid rgba(255,255,255,.5);border-radius:50%}
+.hud-portrait{position:absolute;inset:18px;border-radius:50%;background:#1a1a1a center/cover no-repeat}
+.hud-node{position:absolute;width:14px;height:14px;border:1.5px solid #fff;border-radius:50%;background:#000}
+.hn1{left:50%;top:-7px;margin-left:-7px}.hn2{left:50%;bottom:-7px;margin-left:-7px}.hn3{left:-7px;top:50%;margin-top:-7px}.hn4{right:-7px;top:50%;margin-top:-7px}
+.hud-bars{display:flex;flex-direction:column;gap:20px;grid-column:3;min-width:0}
+.hud-blk{position:relative}
+.hud-blk.line::before{content:"";position:absolute;right:100%;margin-right:8px;width:40px;height:1px;background:rgba(255,255,255,.45);top:calc(100% - 15px)}
+.hud-sub{margin:0 8px 14px;font-size:11px;letter-spacing:.2em;color:#8d8d8d;text-transform:uppercase;line-height:1.4;overflow-wrap:anywhere}
+.hud-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 8px 6px;letter-spacing:.22em;font-size:20px;font-weight:500}
+.hud-head b{font-weight:400;letter-spacing:.14em;font-size:17px}
+.hud-bar{position:relative;height:30px;background:rgba(255,255,255,.8);clip-path:polygon(var(--p) 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,var(--p) 100%,0 50%)}
+.hud-in{position:absolute;inset:2px;background:#0b0b0b;overflow:hidden;clip-path:polygon(var(--p) 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,var(--p) 100%,0 50%)}
+.hud-fill{position:absolute;inset:3px auto 3px 6px;transition:width .3s;clip-path:polygon(0 50%,8px 0,100% 0,calc(100% - 9px) 100%,8px 100%)}
+.hud-hp .hud-fill{background:linear-gradient(#ff3b3b,#d40000 45%,#8f0000)}
+.hud-ch .hud-fill{background:linear-gradient(#3aa0ff,#0a73ff 45%,#0050c8)}
+.hud-fill.hit{filter:brightness(1.8)}
+.hud-rw{position:relative}
+.hud-gold{position:absolute;left:0;right:0;top:36px;height:30px}
+.hud-gold .hud-fill{width:calc(100% - 12px);background:linear-gradient(90deg,#ffc928,#d99a00 35%,rgba(120,75,0,.55) 75%,rgba(40,25,0,.3));box-shadow:inset 0 6px 6px rgba(255,255,255,.18);clip-path:polygon(0 50%,8px 0,100% 0,100% 100%,8px 100%)}
+.hud-ranks{position:relative;display:flex}
+.hud-rank{flex:1;position:relative;background:none;border:0;color:#f2f2f2;cursor:pointer;padding:0;height:88px;display:flex;flex-direction:column;align-items:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hud-rank .l{height:36px;display:flex;align-items:center;font-size:20px;letter-spacing:.1em;font-weight:500;transition:.15s}
+.hud-rank .k{margin-top:auto;font-size:10px;color:#8d8d8d;padding-bottom:2px}
+.hud-rank:not(:last-child)::after{content:"";position:absolute;right:0;top:8px;height:20px;width:1px;background:rgba(255,255,255,.7)}
+.hud-rank:hover .l{color:#f2b705}.hud-rank:active .l{transform:scale(.88)}
+.hud-rank.on .l{color:#ffd24a;text-shadow:0 0 10px rgba(255,200,60,.9)}
+.hud-hint{margin:2px 0 0;text-align:center;font-size:10px;color:#8d8d8d;letter-spacing:.06em}
+.hud-icons{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 8px 0}
+.hud-icons img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.6))}
+.hud-icons .sep{width:1px;background:rgba(255,255,255,.25);margin:4px 0}
+.hud-toggle{display:block;margin:10px auto 0;background:none;border:1px solid rgba(255,255,255,.5);color:#f2f2f2;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:14px;transition:transform .2s}
+.hud-toggle.open{transform:rotate(180deg)}
+.hud-admin{display:none;margin-top:14px;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:16px;background:rgba(0,0,0,.5);-webkit-user-select:auto;user-select:auto}
+.hud-admin.open{display:block}
+.hud-admin h3{font-size:12px;text-transform:uppercase;letter-spacing:.18em;color:#f2b705;margin:16px 0 8px;font-weight:500}
+.hud-admin h3:first-child{margin-top:0}
+.hud-admin .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hud-admin table{width:100%;border-collapse:collapse}
+.hud-admin td,.hud-admin th{padding:4px;text-align:left;font-size:12px}
+.hud-admin th{color:#8d8d8d;font-weight:500}
+.hud-admin td:first-child{font-weight:600;width:44px;color:#f2b705}
+.hud-admin .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.hud-admin .btns .action{flex:1}
+.hud-admin .msg{font-size:11px;color:#8d8d8d;margin-top:8px;min-height:1em}
+.hud-admin input[type=file]{padding:7px}
+@media(max-width:900px){
+  .viewing .sheet{display:flex;flex-direction:column}
+  .viewing .lists-column{order:3}.viewing .skills[aria-label="Habilidades Únicas"]{order:5}
+  .viewing .skills[aria-label="Hidens"]{order:6}.viewing .skills[aria-label="Kuchiyose"]{order:7}
+  .viewing .chart-panel{order:8}.viewing .topbar{order:0}.viewing .sheetbar{order:1}.viewing .hud-wrap{order:2}
+  .viewing .finish-row{order:9}.viewing footer{order:10}
+}
+@media(max-width:720px){
+  .hud{grid-template-columns:1fr}
+  .hud-pw{margin:0 auto 22px;width:200px;height:200px}
+  .hud-bars{grid-column:1}.hud-blk.line::before{display:none}
+  .hud-head{font-size:16px}.hud-rank .l{font-size:16px}.hud-rank .k{font-size:8px}
+}
+.viewing .skills-head .action{display:none}
