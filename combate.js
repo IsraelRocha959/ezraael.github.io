@@ -98,7 +98,7 @@ const CombatHud = (() => {
   // Imagem do personagem: usa o mesmo retrato da ficha
   g("hudImg").addEventListener("change", e => {
     const file = e.target.files[0]; e.target.value = ""; if(!file) return;
-    if(file.type === "image/gif" && file.size > GIF_MAX_BYTES){ g("hudMsg").textContent = "GIF grande demais (máximo " + (GIF_MAX_BYTES/1048576) + " MB)."; return; }
+    if(file.type === "image/gif" && file.size > GIF_MAX_BYTES){ g("hudMsg").textContent = "GIF grande demais (máximo 2,5 MB)."; return; }
     const rd = new FileReader();
     rd.onload = () => {
       const done = src => { state.portrait = src; setPortrait(src); persist(); render(); g("hudMsg").textContent = "Imagem atualizada."; };

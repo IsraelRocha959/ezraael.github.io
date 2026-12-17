@@ -1,0 +1,205 @@
+/* ===== Tema carmesim (carregado por último; apague o link no index.html para voltar) ===== */
+@import url('https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap');
+:root{--red:#9a6532;--rule:rgba(154,101,50,.75);--rule-soft:rgba(154,101,50,.3);--blue:#ff4b55}
+body{background:#070304}
+body::before{filter:brightness(.35) saturate(.7) sepia(.5) hue-rotate(-35deg)}
+/* nuvens negras com borda vermelha nos cantos */
+body::after{content:"";position:fixed;inset:-50px;z-index:-1;pointer-events:none;filter:blur(14px);
+ background:
+ radial-gradient(ellipse 260px 130px at 0 0,#000 55%,#7a0a10aa 72%,transparent 100%),
+ radial-gradient(ellipse 150px 210px at 2% 18%,#000 45%,#5c060baa 70%,transparent),
+ radial-gradient(ellipse 320px 150px at 100% 0,#000 40%,#8b0d14aa 68%,transparent),
+ radial-gradient(ellipse 300px 160px at 0 100%,#000 50%,#8b0d14aa 72%,transparent),
+ radial-gradient(ellipse 260px 190px at 100% 100%,#000 50%,#7a0a10aa 72%,transparent)}
+.sheet{background:rgba(5,2,3,.86);border:1px solid var(--rule-soft);box-shadow:0 0 40px #9a653233,0 20px 60px #000}
+.topbar{border-bottom:1px solid var(--rule)}
+.brand-mark{width:76px;height:76px;filter:drop-shadow(0 0 10px var(--red))}
+.brand strong{font:40px 'Kaushan Script',cursive;letter-spacing:0;color:#ddd}
+.brand-fire{color:var(--red)}
+/* moldura dupla com luz variando pela borda */
+.sheetbar,.identity>.fields,.skills,.panel,.points-card,.portrait,.origin,dialog.sheet-panel{
+ border:2px solid transparent;border-radius:6px 18px;padding:13px;
+ background:linear-gradient(160deg,#1a1009,#08050699 45%,#0a0506) padding-box,
+  linear-gradient(135deg,#c08a50,#2e1a0c 22%,#8b5a2b 50%,#35030699 75%,#c08a50) border-box;
+ box-shadow:inset 0 0 0 3px #000,inset 0 0 0 4px #9a653255,inset 0 0 26px #9a653222,0 0 14px #9a653255}
+.portrait{padding:5px}
+dialog.sheet-panel.domain-dialog{padding:0}
+h2,.viewing h2{border:0;border-bottom:1px solid var(--rule-soft);border-radius:0;background:linear-gradient(90deg,#9a653233,transparent)}
+h2::before{content:"◆";color:var(--red);margin-right:8px;text-shadow:0 0 8px var(--red)}
+input,select,textarea{background:#0b0708;border:1px solid #ffffff2e}
+input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 10px #9a653288}
+.action,.add-row button{background:#140a0b;color:#fff;border:1px solid var(--rule)}
+.action:hover,.add-row button:hover{box-shadow:0 0 12px #9a6532aa}
+.action.finish{background:linear-gradient(#6b4220,#2e1a0c)}
+.chip[aria-pressed="true"],.emblem-multi .emblem.selected{background:#3a2413;border-color:#c08a50;box-shadow:0 0 12px #9a653299}
+.skill-card,.ctl,.sheet-items li{border-color:var(--rule-soft)}
+/* abas */
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--rule-soft)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:#999;font:inherit;font-size:12px;text-transform:uppercase;padding:12px 20px;cursor:pointer}
+.tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:var(--red);background:linear-gradient(transparent,#9a653244);text-shadow:0 0 8px var(--red)}
+.viewing .tabs{display:none}
+body:not(.viewing) .lists-column{grid-template-rows:auto;align-content:start}
+body:not(.viewing)[data-tab="personagem"] :is(.skills,.lists-column),
+body:not(.viewing)[data-tab="habilidades"] :is(.identity>h2,.fields,.portrait-column>:not(.origin),.origin>:not(#elementGroups),.chart-panel,#backstoryPanel,.lists-column>section:has(#equipmentList)),
+body:not(.viewing)[data-tab="inventario"] :is(.identity,.portrait-column>:not(.ryo-card),.chart-panel,#backstoryPanel,.lists-column>section:has(#jutsuList)){display:none}
+body:not(.viewing):not([data-tab="personagem"]) :is(.upper,.lower){grid-template-columns:minmax(0,1fr)}
+body:not(.viewing)[data-tab="personagem"] .lower{grid-template-columns:minmax(0,1fr)}
+body:not(.viewing) .portrait-column{grid-row:auto}
+@media(max-width:650px){.brand-mark{width:52px;height:52px}.brand strong{font-size:30px}.tabs button{padding:10px}}
+
+/* ===== Peças do kit (pasta kit/) ===== */
+.sheetbar,.identity>.fields,.skills,.viewing .skills,.panel,.points-card,.origin,.portrait,dialog.sheet-panel,.skill-card{
+ border:18px solid transparent;border-image:url(kit/janela.png) 34 fill / 18px stretch;border-radius:0;
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:6px}
+.portrait{padding:0}
+.skill-card{border-width:12px;border-image-width:12px}
+dialog.sheet-panel.domain-dialog{padding:0}
+.action,.add-row button,.portrait button,.ctl,.tabs button[aria-pressed="true"],.tabs button:hover{
+ border:10px solid transparent;border-image:url(kit/botao.png) 20 fill / 10px stretch;border-radius:0;background:none;color:#fff;box-shadow:none}
+.action,.add-row button,.portrait button{padding:1px 6px}
+.action:hover,.add-row button:hover,.ctl:hover,.action.finish,.tabs button[aria-pressed="true"]{border-image-source:url(kit/botao_ativo.png);box-shadow:none}
+.action.finish{background:none;padding:4px 30px}
+.tabs{border:0;align-items:center}.tabs button{padding:4px 14px;border:10px solid transparent}
+.topbar{position:relative;isolation:isolate;min-height:150px;border:0}
+.topbar::after{content:"";position:absolute;z-index:-1;right:0;bottom:0;width:min(62%,640px);height:100%;background:url(kit/cabecalho.png) right bottom/contain no-repeat}
+.motto{display:none}
+body::after{inset:0;filter:none;background:url(kit/nuvens.png) left -40px bottom/min(600px,70vw) no-repeat,url(kit/nuvens.png) right -60px top 35%/min(480px,50vw) no-repeat}
+footer{border:0;min-height:120px;padding:0;display:flex;align-items:center;justify-content:center;font-size:10px;background:url(kit/rodape.png) center/100% 100% no-repeat}
+@media(max-width:650px){
+ .sheetbar,.identity>.fields,.skills,.viewing .skills,.panel,.points-card,.origin,dialog.sheet-panel:not(.domain-dialog){border-width:12px;border-image-width:12px;padding:4px}
+ .topbar{min-height:110px;align-items:flex-end}.topbar::after{opacity:.6;width:100%}
+ footer{min-height:70px}}
+
+/* cabeçalho no formato da referência */
+.topbar{min-height:170px;align-items:flex-start}
+.topbar::after{width:100%;background-position:right bottom;background-size:min(78%,1000px) auto;opacity:1}
+.brand-mark{width:130px;height:120px;filter:drop-shadow(0 0 8px #9a653288)}
+.brand strong{font-size:52px}
+@media(max-width:650px){.topbar{min-height:130px}.topbar::after{background-size:100% auto;opacity:.7}.brand-mark{width:72px;height:68px}.brand strong{font-size:32px}}
+
+/* logo centralizado */
+.topbar{justify-content:center;align-items:center}
+.topbar::after{opacity:.35}
+.brand-logo{display:block;width:min(160px,40vw);height:auto;filter:drop-shadow(0 0 2px #ff5a62) drop-shadow(0 0 14px #9a653299)}
+.topbar{min-height:0;padding-bottom:8px}
+
+/* cabeçalho limpo: sem arte atrás e sem brilho no logo */
+.topbar::after{display:none}
+.brand-logo{filter:none}
+/* Ryo só no Inventário */
+body:not(.viewing)[data-tab="personagem"] .ryo-card{display:none}
+
+/* grupos de elementos só na aba Habilidades */
+body:not(.viewing)[data-tab="personagem"] #elementGroups{display:none}
+
+/* barra final: o aviso "Salvo" some; erros ao salvar continuam visíveis */
+.sheetbar{align-items:center;margin:18px 0 0}
+.sheetbar #finishButton{margin-left:auto}
+#saveStatus:not(.error){display:none}
+.finish-row{display:none}
+.viewing .sheetbar{grid-row:9;margin-top:18px}
+
+@media(min-width:951px){
+ body:not(.viewing):is([data-tab="personagem"],[data-tab="habilidades"]) .sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:start}
+ body:not(.viewing):is([data-tab="personagem"],[data-tab="habilidades"]) .sheet>*{grid-column:1/-1;min-width:0}
+ body:not(.viewing):is([data-tab="personagem"],[data-tab="habilidades"]) :is(.upper,.lower,.portrait-column){display:contents}
+ /* Personagem: País de origem ao lado de Atributos ninja */
+ body:not(.viewing)[data-tab="personagem"] .identity{grid-column:1;grid-row:3/5}
+ body:not(.viewing)[data-tab="personagem"] .portrait{grid-column:2;grid-row:3}
+ body:not(.viewing)[data-tab="personagem"] .points-card:not(.ryo-card){grid-column:2;grid-row:4;margin-top:12px}
+ body:not(.viewing)[data-tab="personagem"] .origin{grid-column:1;grid-row:5;margin-top:18px}
+ body:not(.viewing)[data-tab="personagem"] .chart-panel{grid-column:2;grid-row:5;margin-top:18px}
+ body:not(.viewing)[data-tab="personagem"] #backstoryPanel{grid-row:6}
+ /* Habilidades: elementos à direita, o restante à esquerda */
+ body:not(.viewing)[data-tab="habilidades"] .identity{grid-column:1;grid-row:3}
+ body:not(.viewing)[data-tab="habilidades"] .lists-column{grid-column:1;grid-row:4;margin-top:18px}
+ body:not(.viewing)[data-tab="habilidades"] .origin{grid-column:2;grid-row:3/5}
+ body:not(.viewing)[data-tab="habilidades"] .skills:first-of-type{margin-top:0}
+ body:not(.viewing):is([data-tab="personagem"],[data-tab="habilidades"]) .sheetbar{grid-row:8}
+ body:not(.viewing):is([data-tab="personagem"],[data-tab="habilidades"]) .sheet>footer{grid-row:9}
+}
+@media(min-width:951px){body:not(.viewing):is([data-tab="personagem"],[data-tab="habilidades"]) .sheet{grid-template-rows:auto auto auto 1fr}}
+
+/* radar compacto no painel de combate */
+.viewing .chart-panel{display:none}
+.viewing .hud{grid-template-columns:320px 48px minmax(0,1fr)}
+.viewing .hud-pw{grid-column:1;grid-row:1;justify-self:center}
+.viewing .hud-bars{grid-column:3;grid-row:1/3}
+.viewing .hud .chart-wrap{grid-column:1;grid-row:2;width:100%;margin:16px 0 0}
+.viewing .hud .sh-node text{font-size:25px}
+.viewing .hud .sh-node .sh-kanji{font-size:21px}
+.viewing .hud .sh-node .sh-rank{font-size:18px}
+.viewing .hud .sh-ring-label{display:none}
+@media(max-width:720px){
+ .viewing .hud{grid-template-columns:minmax(0,1fr)}
+ .viewing .hud-bars{grid-column:1;grid-row:3}
+}
+/* as cinco seções sempre visíveis no modo "Pronto", mesmo vazias */
+body.viewing section.skills:not(:has(.skill-card)){display:block!important}
+body.viewing .lists-column>section.panel{display:block}
+.viewing .skill-list:not(:has(.skill-card))::after,.viewing .item-list:empty::after{content:"Nenhum registro";font-size:11px;color:#999}
+.viewing .skills[aria-label="Habilidades Únicas"]{grid-row:4}
+.viewing .skills[aria-label="Hidens"]{grid-row:5}
+.viewing .skills[aria-label="Kuchiyose"]{grid-row:6}
+
+/* Personagem: duas colunas na ordem pedida */
+@media(min-width:951px){
+ body:not(.viewing)[data-tab="personagem"] .sheet{grid-template-rows:auto auto auto auto 1fr}
+ body:not(.viewing)[data-tab="personagem"] .identity{grid-column:1;grid-row:3}
+ body:not(.viewing)[data-tab="personagem"] .portrait{grid-column:2;grid-row:3}
+ body:not(.viewing)[data-tab="personagem"] .points-card:not(.ryo-card){grid-column:1;grid-row:4;margin-top:18px}
+ body:not(.viewing)[data-tab="personagem"] .chart-panel{grid-column:1;grid-row:5;margin-top:18px}
+ body:not(.viewing)[data-tab="personagem"] .origin{grid-column:2;grid-row:4/6;margin-top:18px}
+ body:not(.viewing)[data-tab="personagem"] #backstoryPanel{grid-column:1/-1;grid-row:6}
+}
+body:not(.viewing) .portrait{height:560px}
+body:not(.viewing) .chart-wrap{max-width:420px}
+@media(max-width:650px){body:not(.viewing) .portrait{height:420px}}
+
+/* combate: radar menor e listas dentro do painel */
+.viewing .hud .chart-wrap{width:250px;justify-self:center}
+.viewing .hud .sh-node text{font-size:29px}
+.viewing .hud .sh-node .sh-kanji{font-size:24px}
+.viewing .hud .sh-node .sh-rank{font-size:20px}
+.viewing .lists-column{display:none}
+.viewing .skills[aria-label]{grid-column:1/-1}
+.hud-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.hud-lists .item-list li{overflow-wrap:anywhere}
+
+/* combate: habilidades à esquerda, listas à direita */
+.viewing .lists-column{display:grid;grid-column:2;grid-row:4/9}
+.viewing .skills[aria-label]{grid-column:1}
+
+/* retrato: anéis e pontos iguais aos do painel de combate */
+body:not(.viewing) .portrait{width:min(100%,420px);height:auto;aspect-ratio:1;justify-self:center;align-self:start;margin:0 auto;border:0;border-image:none;background:none;overflow:visible;padding:0}
+.portrait::before,.portrait::after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.7);border-radius:50%;pointer-events:none}
+.portrait::after{inset:16px;border-color:rgba(255,255,255,.5)}
+.portrait img{position:absolute;inset:18px;width:calc(100% - 36px);height:calc(100% - 36px);border-radius:50%}
+.portrait>span{display:none}
+.p-node{position:absolute;width:14px;height:14px;border:1.5px solid #fff;border-radius:50%;background:#000;z-index:1}
+.p1{left:calc(50% - 7px);top:-7px}.p2{right:-7px;top:calc(50% - 7px)}.p3{left:calc(50% - 7px);bottom:-7px}.p4{left:-7px;top:calc(50% - 7px)}
+
+/* Personagem: ordem das colunas */
+@media(min-width:951px){
+ body:not(.viewing)[data-tab="personagem"] .sheet{grid-template-rows:none}
+ body:not(.viewing)[data-tab="personagem"] #backstoryPanel{grid-column:1;grid-row:4/7}
+ body:not(.viewing)[data-tab="personagem"] .origin{grid-column:2;grid-row:4}
+ body:not(.viewing)[data-tab="personagem"] .chart-panel{grid-column:2;grid-row:5}
+ body:not(.viewing)[data-tab="personagem"] .points-card:not(.ryo-card){grid-column:2;grid-row:6}
+}
+
+/* fundo do templo, formulário translúcido e detalhes em marrom */
+:root{--blue:#d9a366}
+body::before{background:url(kit/fundo-templo.jpg) center 35%/cover no-repeat;filter:brightness(.8)}
+.sheet{background:rgba(8,5,3,.48);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 40px #9a653266,0 20px 60px #000a}
+.sh-radar-area,.sh-radar-vertex{stroke:#c08a50;filter:none}
+.sh-radar-area{fill:#9a653266!important}
+.sh-node:hover .sh-dot,.sh-node:focus-visible .sh-dot{fill:#9a6532}
+.sh-axis.is-hot{stroke:#c08a50}
+html{background:#070304}body{background:transparent}
+.identity .type-box{background:#000!important;border:1px solid #9a6532!important;box-shadow:0 0 10px #9a653255!important}
+
+/* campos: preto total e borda marrom ao passar o mouse ou focar */
+:is(input,select,textarea):is(:hover,:focus){background-color:#000!important;border-color:#9a6532!important;box-shadow:0 0 10px #9a653266!important}
+option{background:#000}
+.emblem:hover,.chip:hover{border-color:#9a6532;box-shadow:0 0 12px #9a653255}

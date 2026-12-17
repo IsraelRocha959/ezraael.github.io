@@ -10,20 +10,24 @@ const RANKS = [
 ];
 const MAX_POINTS = 1000; // limite de pontos por categoria
 
-// Os sete domínios do gráfico radar, no sentido horário a partir do topo.
+// Os oito domínios do gráfico radar, no sentido horário a partir do topo.
 // Domínio com "items" divide os pontos entre suas subcategorias; sem "items", recebe os pontos direto.
+// SENJUTSU é um domínio exclusivo do círculo de atributos (não é subcategoria de nenhum outro).
 const DOMAINS = [
   {id:"chakra", number:"001", name:"CHAKRA", kanji:"チャクラ", description:"Domínio relacionado à natureza, moldagem e aplicação do Chakra.",
-    items:["TONJUTSU","NINTAIJUTSU","YUUGOUJUTSU","TANSAKUJUTSU","SAISEIJUTSU","DOJUTSU","BUNSHINJUTSU","KAIJUTSU","SENJUTSU","KEKKAIJUTSU"]},
-  {id:"hijutsu", number:"002", name:"HIJUTSU", kanji:"秘術", description:"Domínio das técnicas secretas e particulares de cada tradição.", items:[]},
-  {id:"ninjutsu", number:"003", name:"NINJUTSU", kanji:"忍術", description:"Domínio das técnicas de moldagem e aplicação de Chakra.", items:[]},
-  {id:"genjutsu", number:"004", name:"GENJUTSU", kanji:"幻術", description:"Domínio das técnicas de ilusão e manipulação sensorial.", items:[]},
+    items:["TONJUTSU","KAIJUTSU","YUUGOJUTSU","TANSAKUJUTSU","IRYOU NINJUTSU"]},
+  {id:"ninjutsu", number:"002", name:"NINJUTSU", kanji:"忍術", description:"Domínio das técnicas de moldagem e aplicação de Chakra.",
+    items:["JIKUUKAN NINJUTSU","BUNSHINJUTSU","KEKKAIJUTSU"]},
+  {id:"hijutsu", number:"003", name:"HIJUTSU", kanji:"秘術", description:"Domínio das técnicas secretas e particulares de cada tradição.",
+    items:["DOUJUTSU","KINJUTSU"]},
+  {id:"bukijutsu", number:"004", name:"BUKIJUTSU", kanji:"武器術", description:"Domínio das técnicas de combate e manipulação de armas.",
+    items:["KENJUTSU","BOJUTSU","KUGUTSUJUTSU"]},
   {id:"fuuinjutsu", number:"005", name:"FUUINJUTSU", kanji:"封印術", description:"Domínio das técnicas de selamento e contenção.",
-    items:["KINKOJUTSU","JUINJUTSU","JUJUTSU","FUUINJUTSU"]},
+    items:["JUINJUTSU","KINKOJUTSU","JUJUTSU"]},
   {id:"taijutsu", number:"006", name:"TAIJUTSU", kanji:"体術", description:"Domínio das capacidades físicas e do combate corporal.",
-    items:["FORÇA","AGILIDADE","VELOCIDADE","RESISTÊNCIA"]},
-  {id:"bukijutsu", number:"007", name:"BUKIJUTSU", kanji:"武器術", description:"Domínio das técnicas de combate e manipulação de armas.",
-    items:["KENJUTSU","BOJUTSU","KUGUTSU","SHURIKENJUTSU"]}
+    items:["FORÇA","ESTAMINA","AGILIDADE","VELOCIDADE"]},
+  {id:"genjutsu", number:"007", name:"GENJUTSU", kanji:"幻術", description:"Domínio das técnicas de ilusão e manipulação sensorial.", items:[]},
+  {id:"senjutsu", number:"008", name:"SENJUTSU", kanji:"仙術", description:"Domínio exclusivo das técnicas de chakra natural e do Modo Sábio.", items:[]}
 ];
 const DOMAIN = Object.fromEntries(DOMAINS.map(d => [d.id, d]));
 
@@ -72,14 +76,38 @@ const ELEMENT_GROUPS = [
   ]},
   {id:"dojutsu", title:"Dojutsu", dir:"dojutsu", items:[
     {id:"Byakugan", name:"Byakugan", file:"byakugan.png"},
+    {id:"Byakugan (Alternativo)", name:"Byakugan", sub:"Alternativo", file:"byakugan-alternativo.png"},
+    {id:"Byakugan (Momoshiki)", name:"Byakugan", sub:"Momoshiki", file:"byakugan-momoshiki.png"},
     {id:"Sharingan", name:"Sharingan", file:"sharingan.png"},
+    {id:"Sharingan (Estágio 1)", name:"Sharingan", sub:"Estágio 1", file:"sharingan-estagio-1.png"},
+    {id:"Sharingan (Estágio 2)", name:"Sharingan", sub:"Estágio 2", file:"sharingan-estagio-2.png"},
     {id:"Mangekyo", name:"Mangekyo", file:"mangekyo.png"},
+    {id:"Mangekyo (Obito)", name:"Mangekyo", sub:"Obito", file:"mangekyo-obito.png"},
+    {id:"Mangekyo (Madara)", name:"Mangekyo", sub:"Madara", file:"mangekyo-madara.png"},
+    {id:"Mangekyo (Izuna)", name:"Mangekyo", sub:"Izuna", file:"mangekyo-izuna.png"},
+    {id:"Mangekyo (Fugaku)", name:"Mangekyo", sub:"Fugaku", file:"mangekyo-fugaku.png"},
+    {id:"Mangekyo (Shisui)", name:"Mangekyo", sub:"Shisui", file:"mangekyo-shisui.png"},
+    {id:"Mangekyo (Naori)", name:"Mangekyo", sub:"Naori", file:"mangekyo-naori.png"},
+    {id:"Mangekyo (Sarada)", name:"Mangekyo", sub:"Sarada", file:"mangekyo-sarada.png"},
+    {id:"Mangekyo (Shin)", name:"Mangekyo", sub:"Shin", file:"mangekyo-shin.png"},
+    {id:"Mangekyo (Baru)", name:"Mangekyo", sub:"Baru", file:"mangekyo-baru.png"},
+    {id:"Mangekyo (Indra)", name:"Mangekyo", sub:"Indra", file:"mangekyo-indra.png"},
     {id:"Rinnegan", name:"Rinnegan", file:"rinnegan.png"},
+    {id:"Rinnegan (Azul)", name:"Rinnegan", sub:"Azul", file:"rinnegan-azul.png"},
+    {id:"Rinnegan (Dourado)", name:"Rinnegan", sub:"Dourado", file:"rinnegan-dourado.png"},
+    {id:"Rinnegan (Vermelho)", name:"Rinnegan", sub:"Vermelho", file:"rinnegan-vermelho.png"},
+    {id:"Mangekyo Eterno (Madara)", name:"Mangekyo Eterno", sub:"Madara", file:"mangekyo-eterno-madara.png"},
+    {id:"Mangekyo Eterno (Sasuke)", name:"Mangekyo Eterno", sub:"Sasuke", file:"mangekyo-eterno-sasuke.png"},
+    {id:"Mangekyo Rinnegan (Lilás)", name:"Mangekyo Rinnegan", sub:"Lilás", file:"mangekyo-rinnegan-lilas.png"},
+    {id:"Mangekyo Rinnegan (Vermelho)", name:"Mangekyo Rinnegan", sub:"Vermelho", file:"mangekyo-rinnegan-vermelho.png"},
     {id:"Akagan", name:"Akagan", file:"akagan.png"},
     {id:"Ketsuryugan", name:"Ketsuryugan", file:"ketsuryugan.png"},
     {id:"Seringan", name:"Seringan", file:"seringan.png"},
     {id:"Yochi", name:"Yochi", file:"yochi.png"},
-    {id:"Yome", name:"Yome", file:"yome.png"}
+    {id:"Yome", name:"Yome", file:"yome.png"},
+    {id:"Rinne Sharingan", name:"Rinne Sharingan", file:"rinne-sharingan.png"},
+    {id:"Sage Modo", name:"Sage Modo", file:"sage-modo.png"},
+    {id:"Tenseigan", name:"Tenseigan", file:"tenseigan.png"}
   ]}
 ];
 const ELEMENT_IDS = new Set(ELEMENT_GROUPS.flatMap(g => g.items.map(i => i.id)));
@@ -353,32 +381,58 @@ $("closeDomain").addEventListener("click", () => domainDialog.close());
 domainDialog.addEventListener("click", e => { if(e.target === domainDialog) domainDialog.close(); });
 domainDialog.addEventListener("close", () => { selectedDomain = null; });
 
-// ----- Fichas do sistema antigo (atributos 0–200 + atributos extras) -----
-// Pontos de cada atributo antigo são divididos igualmente entre as subcategorias do domínio correspondente.
-// Cada atributo extra vai para a subcategoria de mesmo nome; "Kinjutsu" não tem equivalente e volta ao saldo.
-const LEGACY_EXTRAS = {Senjutsu:["chakra","SENJUTSU"], Kekkaijutsu:["chakra","KEKKAIJUTSU"], Doujutsu:["chakra","DOJUTSU"], Bunshinjutsu:["chakra","BUNSHINJUTSU"],
-  Kenjutsu:["bukijutsu","KENJUTSU"], Bojutsu:["bukijutsu","BOJUTSU"], Shurikenjutsu:["bukijutsu","SHURIKENJUTSU"]};
+// ----- Migração de fichas (estruturas antigas -> estrutura atual) -----
+// Destinos possíveis de um valor antigo:
+//   [domínio, subcategoria]  -> vai para essa subcategoria;  [domínio, null] -> vai direto ao domínio (sem subcategorias)
+//   SPREAD                   -> divide igualmente entre as subcategorias do domínio de origem
+//   REFUND                   -> sem equivalente: os pontos voltam ao saldo disponível
+// Nomes que não aparecem aqui e que ainda existem na estrutura atual são mantidos como estão.
+const SPREAD = "spread", REFUND = "refund";
+const MIGRATE_SUB = {
+  chakra:{ "YUUGOUJUTSU":["chakra","YUUGOJUTSU"], "SAISEIJUTSU":["chakra","IRYOU NINJUTSU"], "NINTAIJUTSU":REFUND,
+           "DOJUTSU":["hijutsu","DOUJUTSU"], "BUNSHINJUTSU":["ninjutsu","BUNSHINJUTSU"], "KEKKAIJUTSU":["ninjutsu","KEKKAIJUTSU"], "SENJUTSU":["senjutsu",null] },
+  fuuinjutsu:{ "FUUINJUTSU":SPREAD },
+  taijutsu:{ "RESISTÊNCIA":["taijutsu","ESTAMINA"] },
+  bukijutsu:{ "KUGUTSU":["bukijutsu","KUGUTSUJUTSU"], "SHURIKENJUTSU":REFUND }
+};
+// Atributos extras do sistema mais antigo.
+const LEGACY_EXTRAS = {Senjutsu:["senjutsu",null], Kekkaijutsu:["ninjutsu","KEKKAIJUTSU"], Doujutsu:["hijutsu","DOUJUTSU"], Bunshinjutsu:["ninjutsu","BUNSHINJUTSU"],
+  Kinjutsu:["hijutsu","KINJUTSU"], Kenjutsu:["bukijutsu","KENJUTSU"], Bojutsu:["bukijutsu","BOJUTSU"], Shurikenjutsu:REFUND};
 function loadDomains(saved){
   const out = emptyDomains(), num = v => { v = Number(v); return Number.isFinite(v) && v > 0 ? round2(v) : 0; };
+  let refund = 0;
+  const spread = (id, v) => { const d = DOMAIN[id]; if(d.items.length) d.items.forEach(n => out[id].children[n] = round2(out[id].children[n] + v / d.items.length)); else out[id].points = round2(out[id].points + v); };
+  const put = (dest, v) => {
+    if(!v) return;
+    if(dest === REFUND) refund += v;
+    else if(dest[1] === null) out[dest[0]].points = round2(out[dest[0]].points + v);
+    else out[dest[0]].children[dest[1]] = round2(out[dest[0]].children[dest[1]] + v);
+  };
   if(saved.domains){
     DOMAINS.forEach(d => {
       const old = saved.domains[d.id]; if(!old) return;
-      if(d.items.length) d.items.forEach(n => out[d.id].children[n] = num(old.children && old.children[n]));
+      if(old.children){
+        Object.entries(old.children).forEach(([name, raw]) => {
+          const v = num(raw), dest = (MIGRATE_SUB[d.id] || {})[name];
+          if(dest === SPREAD) spread(d.id, v);
+          else if(dest) put(dest, v);
+          else if(d.items.includes(name)) out[d.id].children[name] = round2(out[d.id].children[name] + v);
+          else refund += v;
+        });
+      } else if(d.items.length) spread(d.id, num(old.points));   // domínio que ganhou subcategorias
       else out[d.id].points = num(old.points);
     });
-    return {domains: out, refund: 0};
+    return {domains: out, refund: round2(refund)};
   }
-  const att = saved.attributes || {}, extras = saved.extras || {}; let refund = 0;
+  // Sistema antigo (atributos 0–200 + atributos extras)
+  const att = saved.attributes || {}, extras = saved.extras || {};
   DOMAINS.forEach(d => {
     const old = num(att[d.id === "fuuinjutsu" ? "fuinjutsu" : d.id] ?? (d.id === "chakra" ? att.livre : 0));
-    if(!old) return;
-    if(d.items.length) d.items.forEach(n => out[d.id].children[n] = round2(old / d.items.length));
-    else out[d.id].points = old;
+    spread(d.id, old);
   });
   Object.entries(extras).forEach(([name, v]) => {
-    v = num(v); if(!v) return;
-    const map = LEGACY_EXTRAS[name];
-    if(map) out[map[0]].children[map[1]] = round2(out[map[0]].children[map[1]] + v); else refund += v;
+    v = num(v); const map = LEGACY_EXTRAS[name];
+    if(map) put(map, v); else refund += v;
   });
   return {domains: out, refund: round2(refund)};
 }
@@ -392,57 +446,6 @@ const sheetName = sh => ((sh.fields && sh.fields[0]) || "").trim() || "Ficha sem
 const uid = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 function setStatus(text, error){ const el=$("saveStatus"); el.textContent=text; el.classList.toggle("error", !!error); }
-// ---------- IndexedDB (substitui o localStorage; sem o limite de ~5 MB) ----------
-const IDB_NAME = "ninjaRpg", IDB_STORE = "kv";
-let idb = null;
-const dirty = new Set(), removed = new Set();
-let flushTimer = null, flushChain = Promise.resolve();
-const idbOpen = () => new Promise((res, rej) => {
-  if(!window.indexedDB) return rej(new Error("IndexedDB indisponível"));
-  const r = indexedDB.open(IDB_NAME, 1);
-  r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
-  r.onsuccess = () => res(r.result);
-  r.onerror = () => rej(r.error);
-  r.onblocked = () => rej(new Error("IndexedDB bloqueado"));
-});
-const idbWrite = fn => new Promise((res, rej) => {
-  const tx = idb.transaction(IDB_STORE, "readwrite");
-  fn(tx.objectStore(IDB_STORE));
-  tx.oncomplete = () => res();
-  tx.onerror = tx.onabort = () => rej(tx.error || new Error("Falha ao gravar"));
-});
-const idbLoad = () => new Promise((res, rej) => {
-  const tx = idb.transaction(IDB_STORE, "readonly"), st = tx.objectStore(IDB_STORE);
-  const keys = st.getAllKeys(), vals = st.getAll();
-  tx.oncomplete = () => {
-    const out = {current:null, sheets:{}};
-    keys.result.forEach((k, i) => {
-      if(k === "current") out.current = vals.result[i];
-      else if(String(k).startsWith("sheet:")) out.sheets[String(k).slice(6)] = vals.result[i];
-    });
-    res(out);
-  };
-  tx.onerror = tx.onabort = () => rej(tx.error || new Error("Falha ao ler"));
-});
-function flush(){
-  clearTimeout(flushTimer); flushTimer = null;
-  if(!db.current) return flushChain;
-  const ids = [...dirty].filter(id => db.sheets[id]), gone = [...removed], current = db.current;
-  dirty.clear(); removed.clear();
-  if(!idb){ setStatus("Não foi possível salvar: armazenamento bloqueado. Use Exportar para guardar um backup.", true); return flushChain; }
-  flushChain = flushChain.then(() => idbWrite(st => {
-    ids.forEach(id => st.put(db.sheets[id], "sheet:" + id));
-    gone.forEach(id => st.delete("sheet:" + id));
-    st.put(current, "current");
-  })).then(() => setStatus("Salvo neste navegador"))
-    .catch(() => { ids.forEach(id => dirty.add(id)); gone.forEach(id => removed.add(id));
-      setStatus("Não foi possível salvar: armazenamento cheio ou bloqueado", true); });
-  return flushChain;
-}
-function scheduleFlush(){ clearTimeout(flushTimer); flushTimer = setTimeout(flush, 300); }
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flush(); });
-window.addEventListener("pagehide", flush);
-
 function persist(){
   if(!db.current) return;
   state.fields = formFields().map(f => f.value);
@@ -450,8 +453,8 @@ function persist(){
   state.countryChoice = (emblems("countries").find(b => b.classList.contains("selected")) || {dataset:{}}).dataset.choice || "";
   state.villageChoice = (emblems("villages").find(b => b.classList.contains("selected")) || {dataset:{}}).dataset.choice || "";
   db.sheets[db.current] = state;
-  dirty.add(db.current); removed.delete(db.current);
-  scheduleFlush();
+  try{ localStorage.setItem(STORE, JSON.stringify(db)); setStatus("Salvo neste navegador"); }
+  catch(e){ setStatus("Não foi possível salvar: armazenamento cheio ou bloqueado", true); }
   renderSheetSelect();
 }
 function renderSheetSelect(){
@@ -529,12 +532,12 @@ function renderElements(){
     persist();
   }));
 }
-const GIF_MAX_BYTES = 20*1024*1024; // 20 MB (o IndexedDB comporta bem mais que o antigo localStorage)
+const GIF_MAX_BYTES = 2.5*1024*1024; // limite para não estourar o localStorage
 function shrinkImage(dataUrl, done, max=700){
   // GIF é mantido como está (redesenhar no canvas perderia a animação).
   if(/^data:image\/gif/i.test(dataUrl)){
     const bytes = Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 3/4);
-    if(bytes > GIF_MAX_BYTES){ alert("Este GIF é grande demais (" + (bytes/1048576).toFixed(1) + " MB). Use um GIF de até " + (GIF_MAX_BYTES/1048576) + " MB."); return; }
+    if(bytes > GIF_MAX_BYTES){ alert("Este GIF é grande demais (" + (bytes/1048576).toFixed(1) + " MB). Use um GIF de até 2,5 MB."); return; }
     done(dataUrl); return;
   }
   const img=new Image();
@@ -724,13 +727,12 @@ $("ctlDelete").addEventListener("click",()=>{
   const sh=db.sheets[panelSel];
   if(!sh || !confirm(`Excluir a ficha "${sheetName(sh)}"? Essa ação não pode ser desfeita.`)) return;
   const wasCurrent = panelSel===db.current;
-  removed.add(panelSel); dirty.delete(panelSel);
   delete db.sheets[panelSel];
   if(wasCurrent){
     const ids=Object.keys(db.sheets);
     if(!ids.length){ const id=uid(); db.sheets[id]=newSheet(); ids.push(id); }
     applySheet(ids[0]);
-  } else { persist(); flush(); }
+  } else persist();
   panelSel=db.current; renderSheetPanel();
 });
 $("ctlExport").addEventListener("click",()=>{
@@ -749,7 +751,7 @@ $("importInput").addEventListener("change",e=>{
     try{
       const entries=Object.values(JSON.parse(reader.result).sheets || {});
       if(!entries.length) throw new Error("vazio");
-      persist(); entries.forEach(sh => { const nid=uid(); db.sheets[nid]=sh; dirty.add(nid); }); persist(); flush(); renderSheetPanel();
+      persist(); entries.forEach(sh => { db.sheets[uid()]=sh; }); persist(); renderSheetPanel();
       setStatus(`${entries.length} ficha(s) importada(s)`);
     }catch(err){ alert("Arquivo inválido: use um backup exportado por esta ficha (.json)."); }
   };
@@ -757,25 +759,7 @@ $("importInput").addEventListener("change",e=>{
 });
 
 // ---------- Inicialização ----------
-(async () => {
-  let migrated = false;
-  try{
-    idb = await idbOpen();
-    db = await idbLoad();
-    if(!Object.keys(db.sheets).length){            // primeira vez: traz as fichas antigas do localStorage
-      try{
-        const old = JSON.parse(localStorage.getItem(STORE) || "null");
-        if(old && old.sheets && Object.keys(old.sheets).length){ db = old; Object.keys(db.sheets).forEach(id => dirty.add(id)); migrated = true; }
-      }catch(e){}
-    }
-    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-  }catch(e){
-    idb = null;                                    // sem IndexedDB: só leitura do que existir no localStorage
-    try{ const raw = localStorage.getItem(STORE); if(raw) db = JSON.parse(raw); }catch(err){ db = {current:null, sheets:{}}; }
-    setStatus("Armazenamento bloqueado: as alterações não serão mantidas. Use Exportar.", true);
-  }
-  if(!db.sheets || !Object.keys(db.sheets).length){ const id=uid(); db={current:id, sheets:{[id]:newSheet()}}; }
-  else if(!db.sheets[db.current]) db.current=Object.keys(db.sheets)[0];
-  applySheet(db.current);
-  if(migrated) flush();
-})();
+try{ const raw=localStorage.getItem(STORE); if(raw) db=JSON.parse(raw); }catch(e){ db={current:null, sheets:{}}; }
+if(!db.sheets || !Object.keys(db.sheets).length){ const id=uid(); db={current:id, sheets:{[id]:newSheet()}}; }
+else if(!db.sheets[db.current]) db.current=Object.keys(db.sheets)[0];
+applySheet(db.current);

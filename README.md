@@ -12,27 +12,28 @@
 - `radar.js`: desenho do gráfico radar (SVG puro, independente do resto).
 
 ## Atributos: gráfico radar e distribuição de pontos
-- Sete domínios em um círculo com sete eixos: CHAKRA, HIJUTSU, NINJUTSU, GENJUTSU, FUUINJUTSU, TAIJUTSU e BUKIJUTSU (definidos em `DOMAINS` no `script.js`). Uma figura poligonal branco/vermelho translúcida cresce em direção a cada domínio conforme os pontos aumentam.
+- Oito domínios em um círculo com oito eixos: CHAKRA, NINJUTSU, HIJUTSU, BUKIJUTSU, FUUINJUTSU, TAIJUTSU, GENJUTSU e SENJUTSU (definidos em `DOMAINS` no `script.js`). Uma figura poligonal branco/vermelho translúcida cresce em direção a cada domínio conforme os pontos aumentam.
 - Ranks (`RANKS`): E 0–9, D 10–24, C 25–49, B 50–119, A 120–249, SS 250–1.000. Cada domínio acumula no máximo 1.000 pontos (`MAX_POINTS`). O rank é calculado por domínio e por subcategoria.
 - Escala do gráfico por faixas: cada anel marca o início de um rank (D 10, C 25, B 50, A 120, SS 250, máx. 1.000).
 - Clique em um domínio para abrir a janela de distribuição. Domínio sem subcategorias: `+`/`−` alteram 1 ponto direto. Domínio com subcategorias: `+` divide 1 ponto igualmente entre todas (ex.: +0,25 em cada uma das quatro de TAIJUTSU), e `+` em uma subcategoria soma também ao total do domínio. `−` devolve o ponto ao saldo. Decimais são aceitos (2 casas).
-- Subcategorias: CHAKRA (Tonjutsu, Nintaijutsu, Yuugoujutsu, Tansakujutsu, Saiseijutsu, Dojutsu, Bunshinjutsu, Kaijutsu, Senjutsu, Kekkaijutsu), FUUINJUTSU (Kinkojutsu, Juinjutsu, Jujutsu, Fuuinjutsu), TAIJUTSU (Força, Agilidade, Velocidade, Resistência) e BUKIJUTSU (Kenjutsu, Bojutsu, Kugutsu, Shurikenjutsu).
+- Subcategorias: CHAKRA (Tonjutsu, Kaijutsu, Yuugojutsu, Tansakujutsu, Iryou Ninjutsu), NINJUTSU (Jikuukan Ninjutsu, Bunshinjutsu, Kekkaijutsu), HIJUTSU (Doujutsu, Kinjutsu), BUKIJUTSU (Kenjutsu, Bojutsu, Kugutsujutsu), FUUINJUTSU (Juinjutsu, Kinkojutsu, Jujutsu) e TAIJUTSU (Força, Estamina, Agilidade, Velocidade). GENJUTSU e SENJUTSU não têm subcategorias. SENJUTSU é um domínio exclusivo do círculo de atributos.
 - O saldo ("Pontos disponíveis") é concedido em "Área do administrador · conceder pontos" (aceita decimais). Os botões `+` só funcionam quando há saldo de pelo menos 1 ponto.
 - No modo "Pronto" a janela abre apenas para consulta (sem botões).
 - Os antigos "Atributos extras" e os bônus automáticos (`BONUS_LINKS`) foram removidos: suas especialidades agora são subcategorias.
 
 ## Migração de fichas antigas
-Ao abrir uma ficha do sistema anterior, ela é convertida automaticamente e nenhum ponto é perdido:
-- Os pontos de cada atributo antigo são divididos igualmente entre as subcategorias do domínio (HIJUTSU, NINJUTSU e GENJUTSU, que não têm subcategorias, recebem o valor inteiro).
-- Cada atributo extra vai para a subcategoria de mesmo nome (Senjutsu, Kekkaijutsu, Doujutsu→Dojutsu, Bunshinjutsu, Kenjutsu, Bojutsu, Shurikenjutsu).
-- Kinjutsu não tem equivalente no sistema novo: seus pontos voltam ao saldo disponível.
-- O rank passa a seguir a tabela nova (o rank S deixou de existir).
+Ao abrir uma ficha de um sistema anterior, ela é convertida automaticamente (tabelas `MIGRATE_SUB` e `LEGACY_EXTRAS` no `script.js`) e nenhum ponto é perdido:
+- Renomeadas: Yuugoujutsu→Yuugojutsu, Resistência→Estamina, Kugutsu→Kugutsujutsu.
+- Mudaram de domínio: Saiseijutsu→Iryou Ninjutsu (Chakra), Dojutsu→Doujutsu (Hijutsu), Bunshinjutsu e Kekkaijutsu→Ninjutsu, Senjutsu→domínio SENJUTSU.
+- Hijutsu e Ninjutsu (antes sem subcategorias) e a antiga subcategoria Fuuinjutsu têm os pontos divididos igualmente entre as novas subcategorias.
+- Sem equivalente (Nintaijutsu e Shurikenjutsu): os pontos voltam ao saldo disponível.
+- Fichas do sistema 0–200 seguem a mesma regra; Kinjutsu agora vai para a subcategoria Kinjutsu de Hijutsu.
 
 ## Observações importantes
 - Esta é uma demonstração front-end. O painel de concessão de pontos não é uma proteção real de administrador. Em produção, a concessão deve ser validada por autenticação e autorização no backend, e os pontos devem ser salvos no banco de dados.
 
 ## Fichas e persistência
-- Tudo é salvo automaticamente no `IndexedDB` do navegador (banco `ninjaRpg`). Fichas antigas do `localStorage` (chave `ninjaRpgSheets.v1`) são migradas na primeira abertura.
+- Tudo é salvo automaticamente no `localStorage` do navegador (chave `ninjaRpgSheets.v1`).
 - Use o seletor "Ficha" no topo para alternar entre fichas, "Nova ficha" para criar e "Excluir ficha" para remover.
 - O nome na lista vem do campo "Nome do Personagem / Apelido".
 - Os dados ficam apenas neste navegador e neste computador; limpar os dados do site apaga as fichas.
@@ -56,7 +57,7 @@ Ao abrir uma ficha do sistema anterior, ela é convertida automaticamente e nenh
 - "Pronto" (fim da ficha) trava a ficha em modo leitura: some tudo que é de edição, só aparecem elementos, país e afiliação escolhidos, e as descrições auxiliares (classe `.type-box`) ficam ocultas. "Editar ficha" volta ao modo de edição. O modo fica salvo em cada ficha.
 
 ## Visual
-- Imagem de fundo: `fundo.gif` (mantenha na mesma pasta do `index.html`). Para trocar, substitua o arquivo ou altere `url(fundo.gif)` no fim do `styles.css`.
+- Imagem de fundo: `fundo.jpg` (mantenha na mesma pasta do `index.html`; proporção ideal 16:9, ex.: 1920×1080). Para trocar, substitua o arquivo ou altere `url(fundo.jpg)` em `body::before` no `styles.css`. O `fundo.gif` antigo não é mais usado e pode ser apagado.
 - Janela preta translúcida com desfoque: `.sheet` (ajuste `rgba(0,0,0,.62)` e `blur(14px)`).
 - Fontes: Roboto no texto e M PLUS Rounded 1c nos kanji (carregadas do Google Fonts, precisa de internet).
 - Cores dos números: `--blue` (pontos disponíveis e valores dos atributos) e `--green` (Ryo), definidas no fim do `styles.css`.
@@ -69,12 +70,13 @@ Ao abrir uma ficha do sistema anterior, ela é convertida automaticamente e nenh
 - No modo "Pronto", os ícones de Elementos, Natureza Avançada, Kekkei Genkai e Dojutsu aparecem sem moldura, apenas com um brilho branco (regra `.viewing .emblem-multi .emblem.selected img` no fim do `styles.css`; ajuste os `drop-shadow` para mais ou menos brilho).
 
 ## Atualizações recentes
+- Dojutsu: 24 novos ícones (variações de Byakugan, Sharingan, Mangekyo, Rinnegan, além de Mangekyo Eterno, Mangekyo Rinnegan, Rinne Sharingan, Sage Modo e Tenseigan), todos PNG 96×96 transparente em `icones/dojutsu/`. As variações aparecem logo após o dojutsu base, com a variação no subtítulo (ex.: Mangekyo · Obito). Os ids dos ícones antigos não mudaram, então fichas salvas continuam intactas.
 - Campo "Clã" renomeado para "一族, Ichizoku", com a nova lista de 76 opções (em ordem: Casas, Clãs, Famílias e Linhagem). Fichas antigas são migradas automaticamente (ex.: "Uchiha" vira "Clã Uchiha"; valores sem correspondência, como "Chikamatsu", ficam em branco).
 - "Habilidades Únicas" agora tem o mesmo destaque de título de "Informações do personagem" (maiúsculas).
 - Novo campo "Hidens", logo abaixo de Habilidades Únicas, com o mesmo funcionamento (título, subtítulo, descrição e imagem). Salvo em `hidens` em cada ficha; ambos compartilham o código `setupShowcase` no `script.js`.
 - Novo campo "Kuchiyose" abaixo de Hidens (mesmo funcionamento; salvo em `kuchiyose`).
 - As caixas (`.skill-card`) de Habilidades Únicas, Hidens e Kuchiyose têm fundo preto (`background:#000` no fim do `styles.css`).
-- Todos os envios de imagem (retrato, habilidades, Hidens e Kuchiyose) aceitam GIF. GIFs são salvos sem alteração para manter a animação, com limite de 20 MB (`GIF_MAX_BYTES` no `script.js`). Outros formatos continuam sendo reduzidos e salvos como JPEG.
+- Todos os envios de imagem (retrato, habilidades, Hidens e Kuchiyose) aceitam GIF. GIFs são salvos sem alteração para manter a animação, com limite de 2,5 MB (`GIF_MAX_BYTES` no `script.js`) por causa do armazenamento do navegador. Outros formatos continuam sendo reduzidos e salvos como JPEG.
 
 ## Painel de combate (aparece ao clicar em "Pronto")
 - Arquivos novos: `combate.css` (visual e reordenação do modo Pronto) e `combate.js` (lógica). No `index.html` ficam o bloco `#combatHud` e as duas tags de inclusão; no `script.js` há só dois ganchos (`combat: null` em `newSheet` e a chamada a `CombatHud` no fim de `applyMode`).
