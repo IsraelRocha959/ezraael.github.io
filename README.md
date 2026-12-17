@@ -86,3 +86,9 @@ Ao abrir uma ficha de um sistema anterior, ela é convertida automaticamente (ta
 - Os dados de combate ficam em `state.combat`, salvos por ficha no mesmo `localStorage` (entram no backup exportado). A imagem do painel é o mesmo retrato da ficha.
 - Para mudar a ordem dos ícones, edite `ICON_ORDER` em `combate.js`; para mudar os valores iniciais, edite `DEF` no mesmo arquivo.
 - Layout do modo "Pronto" (`combate.css`): grade de duas colunas. Esquerda: Atributos Ninja (radar reduzido, `.chart-wrap{max-width:520px}`), Habilidades Únicas, Hidens e Kuchiyose. Direita: Lista de Jutsus e Lista de Equipamentos. Em telas até 900 px tudo vira uma coluna só.
+
+## Correções de segurança e estabilidade
+- **Importação de backup validada** (`sanitizeSheet` no `script.js`): imagens só são aceitas como `data:image/(png|jpeg|gif|webp);base64,...`, ids de cartões só com letras, números, `_` e `-`, e listas, números e textos são conferidos. A mesma limpeza roda ao abrir qualquer ficha. Os cartões e a lista de fichas também escapam esses valores no HTML.
+- **Campos de identidade salvos por nome** (`state.f`: nome, cla, idade, genero, graduacao, parentescos, tipo), usando o atributo `data-key` de cada campo no `index.html`. Pode reordenar ou inserir campos sem trocar dados de fichas salvas. Fichas antigas (lista por posição, `state.fields`) são convertidas ao abrir; a ordem antiga está em `FIELD_KEYS`.
+- **Gravação com atraso**: a ficha em memória atualiza na hora, mas o `localStorage` só é regravado 300 ms depois da última alteração (`SAVE_DELAY`), e também ao fechar ou esconder a aba.
+- Para adicionar um campo novo à identidade: crie o elemento com `data-key="nome-do-campo"` dentro de `.identity` e acrescente o nome em `FIELD_KEYS`.

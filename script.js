@@ -265,7 +265,7 @@ const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const fmt = n => { const v = round2(n); return v.toLocaleString("pt-BR", {minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2}); };
 const emptyDomains = () => Object.fromEntries(DOMAINS.map(d => [d.id, d.items.length ? {children: Object.fromEntries(d.items.map(n => [n, 0]))} : {points: 0}]));
 const newSheet = () => ({
-  fields: [], country: -1, village: -1, portrait: "",
+  f: {}, country: -1, village: -1, portrait: "",
   available: 0, ryo: 0,
   domains: emptyDomains(),
   jutsus: [], equipment: [], elements: [], skills: [], hidens: [], kuchiyose: [], backstory: "", locked: false, combat: null
@@ -442,21 +442,70 @@ const STORE = "ninjaRpgSheets.v1";
 let db = {current:null, sheets:{}};
 const formFields = () => [...document.querySelectorAll(".identity input, .identity select, .origin input")].filter(f => !f.closest(".skills"));
 const emblems = id => [...document.querySelectorAll(`#${id} .emblem`)];
-const sheetName = sh => ((sh.fields && sh.fields[0]) || "").trim() || "Ficha sem nome";
+const FIELD_KEYS = ["nome","cla","idade","genero","graduacao","parentescos","tipo"]; // ordem antiga dos campos (só para converter fichas antigas)
+const fieldEl = key => document.querySelector(`[data-key="${key}"]`);
+// Lê os campos de identidade de uma ficha: formato novo (objeto por nome) ou antigo (lista por posição).
+function readFields(sh){
+  const out = {}, byName = sh.f && typeof sh.f === "object" && !Array.isArray(sh.f) ? sh.f : null, old = Array.isArray(sh.fields) ? sh.fields : [];
+  FIELD_KEYS.forEach((k, i) => { const v = byName ? byName[k] : old[i]; out[k] = typeof v === "string" ? v : ""; });
+  return out;
+}
+const sheetName = sh => readFields(sh).nome.trim() || "Ficha sem nome";
 const uid = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 function setStatus(text, error){ const el=$("saveStatus"); el.textContent=text; el.classList.toggle("error", !!error); }
+// Validação de fichas (importadas, vindas do localStorage ou de versões antigas).
+const IMG_OK = /^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;
+const safeImg = v => typeof v === "string" && IMG_OK.test(v) ? v : "";
+const safeId = v => typeof v === "string" && /^[\w-]{1,40}$/.test(v) ? v : uid();
+function sanitizeSheet(sh){
+  if(!sh || typeof sh !== "object" || Array.isArray(sh)) return null;
+  const str = v => typeof v === "string" ? v : "", list = v => Array.isArray(v) ? v : [];
+  const num = v => { v = Number(v); return Number.isFinite(v) && v > 0 ? v : 0; };
+  const old = Array.isArray(sh.fields) ? sh.fields : [];
+  // Ficha do sistema mais antigo: o 8º campo era a habilidade única.
+  if(!sh.skills && typeof old[7] === "string" && old[7].trim())
+    sh.skills = [{id:uid(), title:old[7].trim(), subtitle:"", desc:"", image:"", editing:false}];
+  sh.f = readFields(sh); delete sh.fields;
+  sh.portrait = safeImg(sh.portrait);
+  ["skills","hidens","kuchiyose"].forEach(key => {
+    if(sh[key] === undefined) return;
+    sh[key] = list(sh[key]).filter(k => k && typeof k === "object")
+      .map(k => ({id:safeId(k.id), title:str(k.title), subtitle:str(k.subtitle), desc:str(k.desc), image:safeImg(k.image), editing:!!k.editing}));
+  });
+  ["jutsus","equipment","elements"].forEach(key => { if(sh[key] !== undefined) sh[key] = list(sh[key]).filter(x => typeof x === "string"); });
+  if(sh.available !== undefined) sh.available = round2(num(sh.available));
+  if(sh.ryo !== undefined) sh.ryo = Math.floor(num(sh.ryo));
+  if(sh.backstory !== undefined) sh.backstory = str(sh.backstory);
+  if(sh.locked !== undefined) sh.locked = !!sh.locked;
+  ["countryChoice","villageChoice"].forEach(key => { if(sh[key] !== undefined) sh[key] = str(sh[key]); });
+  if(sh.combat !== undefined && (!sh.combat || typeof sh.combat !== "object")) sh.combat = null;
+  return sh;
+}
+
+// A ficha em memória é atualizada na hora; a gravação no localStorage espera 300 ms sem novas alterações
+// (antes, o banco inteiro, com as imagens, era regravado a cada tecla).
+const SAVE_DELAY = 300;
+let saveTimer = null;
+function writeStore(){
+  clearTimeout(saveTimer); saveTimer = null;
+  try{ localStorage.setItem(STORE, JSON.stringify(db)); setStatus("Salvo neste navegador"); }
+  catch(e){ setStatus("Não foi possível salvar: armazenamento cheio ou bloqueado", true); }
+}
 function persist(){
   if(!db.current) return;
-  state.fields = formFields().map(f => f.value);
+  state.f = Object.fromEntries(formFields().map(el => [el.dataset.key, el.value]));
   state.backstory = $("backstory").value;
   state.countryChoice = (emblems("countries").find(b => b.classList.contains("selected")) || {dataset:{}}).dataset.choice || "";
   state.villageChoice = (emblems("villages").find(b => b.classList.contains("selected")) || {dataset:{}}).dataset.choice || "";
   db.sheets[db.current] = state;
-  try{ localStorage.setItem(STORE, JSON.stringify(db)); setStatus("Salvo neste navegador"); }
-  catch(e){ setStatus("Não foi possível salvar: armazenamento cheio ou bloqueado", true); }
+  setStatus("Salvando…");
+  clearTimeout(saveTimer); saveTimer = setTimeout(writeStore, SAVE_DELAY);
   renderSheetSelect();
 }
+// Não perde a última alteração se a aba for fechada ou escondida antes dos 300 ms.
+addEventListener("pagehide", () => { if(saveTimer !== null) writeStore(); });
+document.addEventListener("visibilitychange", () => { if(document.hidden && saveTimer !== null) writeStore(); });
 function renderSheetSelect(){
   $("currentSheetName").textContent = sheetName(state);
   if($("sheetPanel").open) renderSheetPanel();
@@ -479,25 +528,24 @@ function renderLists(){
 }
 function applySheet(id){
   db.current=id;
-  const base=newSheet(), saved=db.sheets[id] || {};
+  const base=newSheet(), saved=sanitizeSheet(db.sheets[id]) || {};
   const loaded=loadDomains(saved);
   state={...base, ...saved, domains:loaded.domains};
   delete state.attributes; delete state.extras; // sistema antigo, já convertido por loadDomains
   state.available=round2((Number(state.available)||0)+loaded.refund);
   if(!Array.isArray(state.hidens)) state.hidens=[];
   if(!Array.isArray(state.kuchiyose)) state.kuchiyose=[];
-  const typeIdx=formFields().indexOf($("ninjaType")), TYPE_MIGRATION={"Oinnin":"Oinin","Nukkenin":"Nukenin","Yogen no Ko":""};
-  if(typeIdx>=0 && state.fields[typeIdx] in TYPE_MIGRATION) state.fields[typeIdx]=TYPE_MIGRATION[state.fields[typeIdx]];
+  state.f = readFields(state);
+  const TYPE_MIGRATION={"Oinnin":"Oinin","Nukkenin":"Nukenin","Yogen no Ko":""};
+  if(state.f.tipo in TYPE_MIGRATION) state.f.tipo=TYPE_MIGRATION[state.f.tipo];
   // Migra o Clã (lista antiga -> nova lista, ex.: "Uchiha" vira "Clã Uchiha").
-  const clanSel=document.querySelector(".identity select"), clanIdx=formFields().indexOf(clanSel), oldClan=state.fields[clanIdx];
-  if(clanIdx>=0 && oldClan && ![...clanSel.options].some(o => o.value===oldClan || o.text===oldClan)){
+  const clanSel=fieldEl("cla"), oldClan=state.f.cla;
+  if(oldClan && ![...clanSel.options].some(o => o.value===oldClan || o.text===oldClan)){
     const CLAN_MAP={"Hozuki":"Clã Hoozuki","B":"Família dos B","Kazekage":"Clã dos Kazekage","Raikage":"Clã dos Raikage"};
     const hit=CLAN_MAP[oldClan] || ([...clanSel.options].find(o => o.text.endsWith(" "+oldClan)) || {}).text || "";
-    state.fields[clanIdx]=hit;
+    state.f.cla=hit;
   }
-  formFields().forEach((f,i) => f.value = state.fields[i] ?? "");
-  if(!saved.skills && typeof state.fields[7]==="string" && state.fields[7].trim())
-    state.skills=[{id:uid(), title:state.fields[7].trim(), subtitle:"", desc:"", image:"", editing:false}];
+  formFields().forEach(el => el.value = state.f[el.dataset.key] ?? "");
   renderElements();
   $("backstory").value = state.backstory || "";
   // Fichas antigas guardavam a posição do botão; converte para o nome usando a ordem antiga.
@@ -607,9 +655,9 @@ function setupShowcase({key, listId, addId, fileId, empty, untitled, removeLabel
     const list=$(listId);
     if(!state[key].length){ list.innerHTML=`<p class="hint">${empty}</p>`; return; }
     list.innerHTML = state[key].map(k => {
-      const img = `<div class="skill-img">${k.image ? `<img src="${k.image}" alt="">` : "忍"}</div>`;
+      const img = `<div class="skill-img">${k.image ? `<img src="${esc(k.image)}" alt="">` : "忍"}</div>`;
       const remove = `<button type="button" class="skill-x" data-act="remove" aria-label="${removeLabel}">×</button>`;
-      if(k.editing) return `<article class="skill-card editing" data-id="${k.id}">${remove}
+      if(k.editing) return `<article class="skill-card editing" data-id="${esc(k.id)}">${remove}
         <div class="skill-body">
           <input data-field="title" placeholder="Título" value="${esc(k.title)}" aria-label="Título">
           <input data-field="subtitle" placeholder="Subtítulo" value="${esc(k.subtitle)}" aria-label="Subtítulo">
@@ -618,7 +666,7 @@ function setupShowcase({key, listId, addId, fileId, empty, untitled, removeLabel
         </div>
         <div class="skill-side">${img}<button type="button" class="action" data-act="image">${k.image?"Trocar imagem":"Imagem"}</button>${k.image?'<button type="button" class="action" data-act="clearimg">Tirar imagem</button>':""}</div>
       </article>`;
-      return `<article class="skill-card" data-id="${k.id}">${remove}
+      return `<article class="skill-card" data-id="${esc(k.id)}">${remove}
         <div class="skill-body">
           <h3>${esc(k.title) || untitled}</h3>
           ${k.subtitle ? `<span class="sub">${esc(k.subtitle)}</span>` : ""}
@@ -700,13 +748,13 @@ $("backstory").addEventListener("input", persist);
 // ---------- Painel de fichas ----------
 const panel=$("sheetPanel");
 let panelSel=null;
-const sheetMeta = sh => [(sh.fields||[])[1], (sh.fields||[])[4]].filter(Boolean).join(" · ");
+const sheetMeta = sh => { const f = readFields(sh); return [f.cla, f.graduacao].filter(Boolean).join(" · "); };
 function renderSheetPanel(){
   if(!db.sheets[panelSel]) panelSel=db.current;
   $("sheetItems").innerHTML = Object.entries(db.sheets).map(([id, sh]) =>
     `<li class="${id===panelSel?"selected":""}">
-      <button type="button" class="sheet-pick" data-pick="${id}"><strong>${esc(sheetName(sh))}</strong><small>${esc(sheetMeta(sh))}${id===db.current?(sheetMeta(sh)?" · ":"")+"aberta":""}</small></button>
-      <button type="button" class="action" data-open="${id}">Abrir</button></li>`).join("");
+      <button type="button" class="sheet-pick" data-pick="${esc(id)}"><strong>${esc(sheetName(sh))}</strong><small>${esc(sheetMeta(sh))}${id===db.current?(sheetMeta(sh)?" · ":"")+"aberta":""}</small></button>
+      <button type="button" class="action" data-open="${esc(id)}">Abrir</button></li>`).join("");
 }
 function openSheet(id, edit){
   persist(); applySheet(id);
@@ -720,7 +768,7 @@ $("sheetItems").addEventListener("click",e=>{
   else if(pick){ panelSel=pick.dataset.pick; renderSheetPanel(); }
 });
 $("ctlNew").addEventListener("click",()=>{
-  persist(); const id=uid(); db.sheets[id]=newSheet(); applySheet(id); panel.close(); formFields()[0].focus();
+  persist(); const id=uid(); db.sheets[id]=newSheet(); applySheet(id); panel.close(); fieldEl("nome").focus();
 });
 $("ctlEdit").addEventListener("click",()=>{ openSheet(panelSel, true); panel.close(); });
 $("ctlDelete").addEventListener("click",()=>{
@@ -749,7 +797,9 @@ $("importInput").addEventListener("change",e=>{
   const reader=new FileReader();
   reader.onload=()=>{
     try{
-      const entries=Object.values(JSON.parse(reader.result).sheets || {});
+      const parsed=JSON.parse(reader.result);
+      const raw=parsed && typeof parsed==="object" && parsed.sheets && typeof parsed.sheets==="object" ? Object.values(parsed.sheets) : [];
+      const entries=raw.map(sanitizeSheet).filter(Boolean);
       if(!entries.length) throw new Error("vazio");
       persist(); entries.forEach(sh => { db.sheets[uid()]=sh; }); persist(); renderSheetPanel();
       setStatus(`${entries.length} ficha(s) importada(s)`);

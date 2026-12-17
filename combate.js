@@ -22,8 +22,8 @@ const CombatHud = (() => {
   }
 
   function subtitle(){
-    const f = formFields(), type = g("ninjaType"), t = type.value ? type.options[type.selectedIndex].text : "";
-    return [f[0].value.trim(), f[4].value, t].filter(Boolean).join(" - ").toUpperCase();
+    const type = g("ninjaType"), t = type.value ? type.options[type.selectedIndex].text : "";
+    return [fieldEl("nome").value.trim(), fieldEl("graduacao").value, t].filter(Boolean).join(" - ").toUpperCase();
   }
 
   function icons(){
